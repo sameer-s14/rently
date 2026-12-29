@@ -23,6 +23,6 @@ it('only returns to paths on this site after sign-in', () => {
 });
 it('asks Cloudinary for resized images', () => {
   expect(mediaUrl('https://res.cloudinary.com/x/image/upload/v1/a.jpg', 400)).toContain('/upload/f_auto,q_auto,c_limit,w_400/v1/a.jpg');
-  expect(mediaUrl('/api/media/file/1')).toMatch(/^http.*\/api\/media\/file\/1$/);
+  expect(mediaUrl('/api/media/file/1')).toBe('/api/media/file/1');
 });
 it('names every booking status', () => { for (const s of Object.values(BookingStatus)) { expect(label(s)).toMatch(/^[A-Z][a-z]/); expect(toneOf(s)).toBeTruthy(); } });

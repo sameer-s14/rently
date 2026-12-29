@@ -11,8 +11,8 @@ async function main() {
   const app = configureApp(await NestFactory.create<NestExpressApplication>(AppModule));
   const config = app.get(ConfigService);
   app.enableShutdownHooks();
-  // One proxy hop in production, so rate limits see the visitor and not the load balancer.
-  if (isProduction(config)) app.set('trust proxy', 1);
+  // Rate limits must see the visitor, not the proxies in front: the host's load balancer, plus the website when it passes requests on.
+  if (isProduction(config)) app.set('trust proxy', Number(config.get('TRUST_PROXY_HOPS') || 1));
   const doc = new DocumentBuilder().setTitle('Rently API').setVersion('1.0').addBearerAuth()
     .setDescription('Rental marketplace API. Sign in with `POST /api/auth/demo` or `/api/auth/login`, then use **Authorize** with the returned `accessToken`. Errors look like `{ statusCode, message, code? }`, where `message` is a list for validation errors. All payments, deposits, identity checks and signatures are simulated.').build();
   SwaggerModule.setup('api/docs', app, () => SwaggerModule.createDocument(app, doc));

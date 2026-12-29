@@ -1,4 +1,5 @@
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000').replace(/\/$/, '');
+// The browser calls /api on this site, and next.config.ts passes it on to the API server. One address
+// for both keeps the sign-in cookie first-party, so it works when the two are hosted on different domains.
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number, readonly code?: string) { super(message); }
@@ -18,7 +19,7 @@ export const whenSignedOut = (fn: () => void) => { onSignedOut = fn; };
 
 /** Several requests can fail at once. They all wait for a single refresh. */
 export function refreshSession(): Promise<any | null> {
-  refreshing ??= fetch(`${API_URL}/api/auth/refresh`, { method: 'POST', credentials: 'include' })
+  refreshing ??= fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' })
     .catch(() => { throw new ApiError('We could not reach the server. Check your connection and try again.', 0); })
     .then(async (r) => {
       if (r.status === 401 || r.status === 403) { setToken(null); return null; }
@@ -34,7 +35,7 @@ export function refreshSession(): Promise<any | null> {
 async function send(path: string, init: RequestInit, retry = true): Promise<Response> {
   let res: Response;
   try {
-    res = await fetch(`${API_URL}/api${path}`, { ...init, credentials: 'include', headers: { ...init.headers, ...(accessToken && { Authorization: `Bearer ${accessToken}` }) } });
+    res = await fetch(`/api${path}`, { ...init, credentials: 'include', headers: { ...init.headers, ...(accessToken && { Authorization: `Bearer ${accessToken}` }) } });
   } catch {
     throw new ApiError('We could not reach the server. Check your connection and try again.', 0);
   }
@@ -72,7 +73,7 @@ export interface Uploaded { id: string; url: string; resourceType: string; origi
 export async function upload(file: File, category: string, onProgress: (percent: number) => void, retry = true): Promise<Uploaded> {
   const { status, body } = await new Promise<{ status: number; body: any }>((resolve, reject) => {
     const x = new XMLHttpRequest();
-    x.open('POST', `${API_URL}/api/media`);
+    x.open('POST', '/api/media');
     x.withCredentials = true;
     if (accessToken) x.setRequestHeader('Authorization', `Bearer ${accessToken}`);
     x.upload.onprogress = (e) => e.lengthComputable && onProgress(Math.round((e.loaded / e.total) * 100));
@@ -92,7 +93,6 @@ export async function upload(file: File, category: string, onProgress: (percent:
 /** Turns a stored media address into one the browser can load, resized when Cloudinary hosts it. */
 export function mediaUrl(url?: string | null, width?: number): string {
   if (!url) return '';
-  if (url.startsWith('/api/')) return `${API_URL}${url}`;
   if (width && url.includes('res.cloudinary.com') && url.includes('/image/upload/')) return url.replace('/image/upload/', `/image/upload/f_auto,q_auto,c_limit,w_${width}/`);
   if (url.includes('res.cloudinary.com') && url.includes('/video/upload/')) return url.replace('/video/upload/', '/video/upload/q_auto,c_limit,w_1280/');
   return url;

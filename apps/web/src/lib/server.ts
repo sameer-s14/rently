@@ -1,6 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
-import { API_URL } from './api';
+
+const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000').replace(/\/$/, '');
 
 /** Public data for server-rendered pages. Null means not found; anything else throws to the error page. */
 export const load = cache(async <T = any>(path: string): Promise<T | null> => {

@@ -73,6 +73,14 @@ Everything works without these. Each has a local stand-in until you add it.
 | Identity checks | An administrator approves sample files | **Needs code**: add a verification provider |
 | E-signature | Typed name with time and a content hash | **Needs code**: add a certified provider |
 
+## Put it online
+
+1. **Database:** create one on MongoDB Atlas.
+2. **API:** deploy it to a host that keeps a server running, such as Render or Railway, from the repository root. Build with `npm install --include=dev && npm run build -w @rently/api` and start with `npm start -w @rently/api`. Set the values in `apps/api/.env.example`, with `NODE_ENV=production`, `FRONTEND_URL` as the website address and `TRUST_PROXY_HOPS=2`. Leave `PORT` to the host. Set the Cloudinary keys, because files on the host's disk can be lost on restart.
+3. **Website:** import the repository into Vercel. Set **Root Directory** to `apps/web`, **Framework Preset** to Next.js, and `NEXT_PUBLIC_API_URL` to the API address. Redeploy whenever that address changes.
+
+The browser only talks to the website, which passes `/api` requests on to the API. This keeps the sign-in cookie working across two domains.
+
 ## How it is built
 
 ```
