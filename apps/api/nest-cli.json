@@ -2,7 +2,7 @@
   "collection": "@nestjs/schematics",
   "sourceRoot": "src",
   "compilerOptions": {
-    "tsConfigPath": "apps/api/tsconfig.json",
+    "tsConfigPath": "tsconfig.json",
     "deleteOutDir": true,
     "plugins": [
       {
