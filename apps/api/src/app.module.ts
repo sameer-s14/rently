@@ -31,7 +31,21 @@ class HealthController { @Public() @Get() ok() { return { ok: true }; } }
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
-    MongooseModule.forRootAsync({ inject: [ConfigService], useFactory: (c: ConfigService) => ({ uri: c.get('MONGODB_URI'), serverSelectionTimeoutMS: 5000 }) }),
+    MongooseModule.forRootAsync({ inject: [ConfigService],useFactory: (c: ConfigService) => {
+  const uri = c.get<string>('MONGODB_URI');
+
+  console.log('[DB CONFIG]', {
+    exists: Boolean(uri),
+    protocol: uri?.split(':')[0],
+    isLocal: /localhost|127\.0\.0\.1/.test(uri ?? ''),
+    nodeEnv: process.env.NODE_ENV,
+  });
+
+  return {
+    uri,
+    serverSelectionTimeoutMS: 5000,
+  };
+} ,
     JwtModule.register({ global: true }),
     ScheduleModule.forRoot(),
     ThrottlerModule.forRoot({ throttlers: [{ ttl: 60_000, limit: 300 }], skipIf: () => process.env.NODE_ENV === 'test' && process.env.TEST_THROTTLE !== 'on' }),
