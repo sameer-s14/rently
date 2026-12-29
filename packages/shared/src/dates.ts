@@ -22,3 +22,6 @@ export const eachDay = (start: string, end: string): string[] => {
   const n = rentalDays(start, end);
   return Array.from({ length: Math.max(0, n) }, (_, i) => addDays(start, i));
 };
+
+/** A day as people write it, such as 2 Jan 2027. For messages. */
+export const sayDay = (day: string): string => new Date(day).toLocaleDateString('en-IN', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });

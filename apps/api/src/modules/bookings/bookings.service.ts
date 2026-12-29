@@ -2,8 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { InjectModel } from '@nestjs/mongoose';
 import {
   addDays, AWAITING_PAYMENT_STATUSES, BookingStatus, CANCELLABLE_STATUSES, daysBetween, eachDay, ExtensionStatus, Fulfilment, KycLevel, KycStatus,
-  ProductStatus, quote, RentalUnit, rentalAmount, rentalDays, serviceFeeFor, today,
-} from '@rently/shared';
+  ProductStatus, quote, RentalUnit, rentalAmount, rentalDays, serviceFeeFor, today, sayDay } from '@rently/shared';
 import { Model } from 'mongoose';
 import { sameId } from '../../common/auth';
 import { makeReference } from '../../common/http';
@@ -66,7 +65,7 @@ export class BookingsService {
       if (existing) return existing;
       throw e;
     }
-    await this.notify.send(p.owner, 'NEW_BOOKING', 'New booking request', `${user.name} wants ${p.name} from ${dto.startDate} to ${dto.endDate}.`, bookingLink(b._id));
+    await this.notify.send(p.owner, 'NEW_BOOKING', 'New booking request', `${user.name} wants ${p.name} from ${sayDay(dto.startDate)} to ${sayDay(dto.endDate)}.`, bookingLink(b._id));
     return b;
   }
 
@@ -157,7 +156,7 @@ export class BookingsService {
       { new: true },
     );
     if (!r) throw new ConflictException('There is already an extension in progress');
-    await this.notify.send(b.owner, 'EXTENSION_REQUESTED', 'Extension requested', `${user.name} wants to keep the item until ${newEndDate}.`, bookingLink(id));
+    await this.notify.send(b.owner, 'EXTENSION_REQUESTED', 'Extension requested', `${user.name} wants to keep the item until ${sayDay(newEndDate)}.`, bookingLink(id));
     return r;
   }
 
@@ -177,7 +176,7 @@ export class BookingsService {
       throw new ConflictException('This request has already been answered');
     }
     await this.notify.send(b.renter, 'EXTENSION_ANSWERED', accept ? 'Extension approved' : 'Extension declined',
-      accept ? `Pay for the extra days to keep the item until ${x.newEndDate}.` : `Please return the item by ${b.endDate}.`, bookingLink(id));
+      accept ? `Pay for the extra days to keep the item until ${sayDay(x.newEndDate)}.` : `Please return the item by ${sayDay(b.endDate)}.`, bookingLink(id));
     return r;
   }
 
@@ -230,8 +229,8 @@ export class BookingsService {
     for (const b of await this.bookings.find({ status: S.ACTIVE, endDate: { $lt: day } })) {
       if (!(await attempt(() => this.flow.move(b._id, [S.ACTIVE], S.OVERDUE, null, 'Not returned by the end date', { where: { endDate: b.endDate } })))) continue;
       n.overdue++;
-      await this.notify.send(b.renter, 'OVERDUE', 'Your rental is overdue', `It was due on ${b.endDate}. Late days cost ₹${b.lateFeePerDay} each.`, bookingLink(b._id));
-      await this.notify.send(b.owner, 'OVERDUE', 'Rental overdue', `The item was due back on ${b.endDate}. If it does not come back, raise a dispute.`, bookingLink(b._id));
+      await this.notify.send(b.renter, 'OVERDUE', 'Your rental is overdue', `It was due on ${sayDay(b.endDate)}. Late days cost ₹${b.lateFeePerDay} each.`, bookingLink(b._id));
+      await this.notify.send(b.owner, 'OVERDUE', 'Rental overdue', `The item was due back on ${sayDay(b.endDate)}. If it does not come back, raise a dispute.`, bookingLink(b._id));
     }
     for (const b of await this.bookings.find({ status: S.OVERDUE })) await this.availability.holdIfFree(b.product, day, b._id);
 
@@ -239,7 +238,7 @@ export class BookingsService {
       const r = await this.bookings.updateOne({ _id: b._id, reminderSentFor: { $ne: b.endDate } }, { reminderSentFor: b.endDate });
       if (!r.modifiedCount) continue;
       n.reminders++;
-      await this.notify.send(b.renter, 'RETURN_REMINDER', 'Return coming up', `Please return the item by ${b.endDate}, or ask for an extension.`, bookingLink(b._id));
+      await this.notify.send(b.renter, 'RETURN_REMINDER', 'Return coming up', `Please return the item by ${sayDay(b.endDate)}, or ask for an extension.`, bookingLink(b._id));
     }
     return n;
   }

@@ -1,6 +1,6 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { BookingStatus, MediaCategory, rentalDays, RentalUnit } from '@rently/shared';
+import { BookingStatus, MediaCategory, rentalDays, RentalUnit, sayDay } from '@rently/shared';
 import { createHash } from 'crypto';
 import { Model } from 'mongoose';
 import { makeReference } from '../../common/http';
@@ -11,12 +11,13 @@ import { MediaService } from '../media/media.service';
 import { renderAgreementPdf } from './agreement-pdf';
 
 export const AGREEMENT_VERSION = '1.0';
+const count = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`;
 const rs = (n: number) => `INR ${n.toLocaleString('en-IN')}`;
 
 export function agreementSections(b: any): { heading: string; body: string }[] {
   const p = b.product;
   const c = b.charges;
-  const time = b.unit === RentalUnit.HOUR ? `${b.hours} hour(s) on ${b.startDate}` : `${b.startDate} to ${b.endDate}, both days included (${rentalDays(b.startDate, b.endDate)} day(s))`;
+  const time = b.unit === RentalUnit.HOUR ? `${count(b.hours, 'hour')} on ${sayDay(b.startDate)}` : `${sayDay(b.startDate)} to ${sayDay(b.endDate)}, both days included (${count(rentalDays(b.startDate, b.endDate), 'day')})`;
   return [
     { heading: 'Parties', body: `Owner: ${b.owner.name}. Renter: ${b.renter.name}. Booking reference: ${b.reference}.` },
     { heading: 'Product', body: `${p.name}${p.brand ? ` by ${p.brand}` : ''}${p.model ? `, model ${p.model}` : ''}. Condition when listed: ${p.condition.replace('_', ' ').toLowerCase()}. Included items: ${p.accessories?.length ? p.accessories.join(', ') : 'none listed'}.` },
@@ -86,7 +87,7 @@ export class AgreementsService {
           },
         },
       ],
-      { new: true },
+      { new: true, updatePipeline: true },
     );
     if (!signed) throw new ConflictException('You have already signed this agreement');
     const link = bookingLink(a.booking);
@@ -94,8 +95,8 @@ export class AgreementsService {
     if (signed.status === 'SIGNED') {
       await this.flow.move(a.booking, [BookingStatus.AGREEMENT_PENDING], BookingStatus.READY_FOR_HANDOVER, user, 'Both parties signed');
       await this.storePdf(signed);
-      await this.notify.send(a.owner, 'HANDOVER_REMINDER', 'Prepare the handover', `Record the item's condition before handing it over on ${booking.startDate}.`, link);
-      await this.notify.send(a.renter, 'HANDOVER_REMINDER', 'Handover is next', `Your rental starts on ${booking.startDate}.`, link);
+      await this.notify.send(a.owner, 'HANDOVER_REMINDER', 'Prepare the handover', `Record the item's condition before handing it over on ${sayDay(booking.startDate)}.`, link);
+      await this.notify.send(a.renter, 'HANDOVER_REMINDER', 'Handover is next', `Your rental starts on ${sayDay(booking.startDate)}.`, link);
     }
     return this.get(id, user);
   }

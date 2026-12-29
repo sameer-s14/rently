@@ -91,7 +91,7 @@ export class AdminController {
   @Get('notifications') sent(@Query() q: PageQuery) { return paginate(this.notifications, {}, q, { populate: { path: 'user', select: 'name email' } }); }
   /** Send an in-app announcement. */
   @Post('notifications') async announce(@CurrentUser() admin: UserDocument, @Body() dto: AnnouncementDto) {
-    const to = await this.users.find({ deletedAt: null, suspended: false, ...(dto.audience !== 'ALL' && { roles: dto.audience }) }).distinct('_id');
+    const to = await this.users.find({ deletedAt: null, suspended: false, ...(dto.audience !== 'ALL' && { roles: dto.audience as Role }) }).distinct('_id');
     await this.notifications.insertMany(to.map((user) => ({ user, type: 'ANNOUNCEMENT', title: dto.title, body: dto.body })));
     await this.audit.record(admin, 'ANNOUNCEMENT_SENT', 'Notification', undefined, { title: dto.title, audience: dto.audience, recipients: to.length });
     return { recipients: to.length };

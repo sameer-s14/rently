@@ -8,17 +8,23 @@ export class ApiError extends Error {
 let accessToken: string | null = null;
 let refreshing: Promise<any | null> | null = null;
 let onSignedOut: () => void = () => undefined;
-export const setToken = (t: string | null) => { accessToken = t; };
+export const setToken = (t: string | null) => { accessToken = t; remember(!!t); };
+
+/** Notes that a refresh cookie probably exists, so guests skip a call that can only fail. It holds no secret. */
+const HINT = 'rently_session';
+function remember(on: boolean) { try { if (on) localStorage.setItem(HINT, '1'); else localStorage.removeItem(HINT); } catch { /* storage is blocked */ } }
+export function mayHaveSession() { try { return localStorage.getItem(HINT) === '1'; } catch { return true; } }
 export const whenSignedOut = (fn: () => void) => { onSignedOut = fn; };
 
 /** Several requests can fail at once. They all wait for a single refresh. */
 export function refreshSession(): Promise<any | null> {
   refreshing ??= fetch(`${API_URL}/api/auth/refresh`, { method: 'POST', credentials: 'include' })
+    .catch(() => { throw new ApiError('We could not reach the server. Check your connection and try again.', 0); })
     .then(async (r) => {
-      if (r.status === 401 || r.status === 403) { accessToken = null; return null; }
+      if (r.status === 401 || r.status === 403) { setToken(null); return null; }
       if (!r.ok) throw new ApiError('The server is not responding. Please try again.', r.status);
       const s = await r.json();
-      accessToken = s.accessToken;
+      setToken(s.accessToken);
       return s;
     })
     .finally(() => { refreshing = null; });
@@ -33,7 +39,8 @@ async function send(path: string, init: RequestInit, retry = true): Promise<Resp
     throw new ApiError('We could not reach the server. Check your connection and try again.', 0);
   }
   if (res.status === 401 && retry && !path.startsWith('/auth/')) {
-    if (await refreshSession().catch(() => null)) return send(path, init, false);
+    // A refresh that fails for another reason throws here, and the person stays signed in.
+    if (await refreshSession()) return send(path, init, false);
     onSignedOut();
   }
   if (!res.ok) {

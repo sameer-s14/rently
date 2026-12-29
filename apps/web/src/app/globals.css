@@ -36,11 +36,11 @@
 
 @layer components {
   .wrap { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
-  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold whitespace-nowrap transition duration-150 active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100; }
-  .btn-primary { @apply btn bg-pine text-white hover:bg-pine-700; }
-  .btn-sun { @apply btn bg-sun text-ink hover:brightness-95; }
-  .btn-ghost { @apply btn border border-line bg-white text-ink hover:border-pine/40 hover:bg-mist; }
-  .btn-danger { @apply btn border border-rust/30 bg-white text-rust hover:bg-rust-50; }
+  .btn-primary, .btn-sun, .btn-ghost, .btn-danger { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold whitespace-nowrap transition duration-150 active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100; }
+  .btn-primary { @apply bg-pine text-white hover:bg-pine-700; }
+  .btn-sun { @apply bg-sun text-ink hover:brightness-95; }
+  .btn-ghost { @apply border border-line bg-white text-ink hover:border-pine/40 hover:bg-mist; }
+  .btn-danger { @apply border border-rust/30 bg-white text-rust hover:bg-rust-50; }
   .btn-sm { @apply min-h-9 rounded-lg px-3 text-[13px]; }
   .card { @apply rounded-2xl border border-line bg-white; }
   .field { @apply min-h-11 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-[15px] text-ink transition placeholder:text-muted/70 hover:border-pine/40 focus:border-pine focus:ring-3 focus:ring-pine/12 focus:outline-none disabled:bg-mist; }

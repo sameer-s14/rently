@@ -18,7 +18,7 @@ const Section = ({ title, link, children }: { title: string; link?: [string, str
 );
 
 export default async function Home() {
-  const [categories, popular, recent, facets, reviews] = await Promise.all([load<any[]>('/categories'), load('/products?sort=popular&limit=4'), load('/products?sort=newest&limit=8'), load('/products/facets'), load<any[]>('/reviews/featured')]);
+  const [categories, popular, recent, facets, reviews, cameras] = await Promise.all([load<any[]>('/categories'), load('/products?sort=popular&limit=4'), load('/products?sort=newest&limit=8'), load('/products/facets'), load<any[]>('/reviews/featured'), load('/products?category=cameras&sort=popular&limit=1')]);
   const shown = new Set(popular?.items.map((p: any) => p._id));
   const fresh = recent?.items.filter((p: any) => !shown.has(p._id)).slice(0, 4) ?? [];
   // Different reviewers and different words, so the row does not repeat itself.
@@ -42,7 +42,7 @@ export default async function Home() {
       <Section title="How it works" link={['/how-it-works', 'Read the full guide']}>
         <ol className="grid gap-8 border-t border-line pt-8 md:grid-cols-3">{STEPS.map(([t, d], i) => <li key={t}><Reveal delay={i * 0.08}><span className="tnum flex h-10 w-10 items-center justify-center rounded-full bg-sun font-display font-bold text-ink">{i + 1}</span><h3 className="mt-4 text-xl font-semibold">{t}</h3><p className="mt-2">{d}</p></Reveal></li>)}</ol>
       </Section>
-      <Section title="Is it worth buying?"><RentOrBuy product={popular?.items[0]} /></Section>
+      <Section title="Is it worth buying?"><RentOrBuy product={cameras?.items[0] ?? popular?.items[0]} /></Section>
       <section className="wrap mt-24">
         <div className="on-dark grid items-stretch overflow-hidden rounded-3xl bg-pine md:grid-cols-2">
           <div className="p-8 sm:p-14"><h2 className="text-3xl font-bold text-white sm:text-4xl">Your cupboard could be earning</h2><p className="mt-4 max-w-md text-lg text-white/80">List something you rarely use. You set the price, the deposit and the dates, and you approve every request.</p><Link href="/become-owner" className="btn-sun mt-8">Become an owner</Link></div>

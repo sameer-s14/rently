@@ -1,0 +1,101 @@
+# Rently
+
+A marketplace for renting things from people nearby: browse, book, pay a (simulated) deposit, sign an agreement, record the item's condition before and after, and settle up. It has renter, owner and administrator dashboards.
+
+Payments, deposits, identity checks and signatures are **simulated**. No money moves, no identity is really verified, and the e-signature is not a certified digital signature.
+
+## Run it
+
+You need Node 20.9 or newer and MongoDB on `localhost:27017`.
+
+```bash
+npm install
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env.local
+npm run seed
+npm run dev
+```
+
+In `apps/api/.env`, set `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` to two different random values. The file shows the command that makes one.
+
+| | |
+|---|---|
+| App | http://localhost:3000 |
+| API | http://localhost:4000/api |
+| API docs (Swagger) | http://localhost:4000/api/docs |
+
+For a production build, run `npm run build`, then `npm start`.
+
+### Demo accounts
+
+The sign-in page has a one-click button for each.
+
+| Role | Email | Password |
+|---|---|---|
+| Renter | renter.demo@rentmarket.test | `Renter@123` |
+| Owner | owner.demo@rentmarket.test | `Owner@123` |
+| Administrator | admin.demo@rentmarket.test | `Admin@123` |
+
+The other seeded people use `Demo@1234`. Demo sign-in is always off when `NODE_ENV=production`. The seed also refuses to run there, because these passwords are public.
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Both apps, reloading on change |
+| `npm run build` / `npm start` | Production build, then run it |
+| `npm test` | API and web tests. The API tests need MongoDB, and use their own temporary databases |
+| `npm run typecheck` | TypeScript checks |
+| `npm run seed` | Adds the sample data. Safe to run again |
+| `npm run seed:reset` | **Deletes everything** in the Rently collections, then seeds again |
+
+## Try the whole journey
+
+1. As a guest, open a product, choose dates and press **Rent now**. After signing in you return to the same dates.
+2. Send the request. In another browser, accept it as the owner.
+3. Pay as the renter. Choose failure first to see the retry, then success.
+4. Both sign the agreement, typing the exact name on the account.
+5. The owner files the handover report with photos. The renter confirms it, and the rental starts.
+6. The renter returns the item, and the owner files the return report.
+7. The renter accepts the result or disputes it. The administrator decides disputes.
+8. Both leave a review.
+
+## Connect real services
+
+Everything works without these. Each has a local stand-in until you add it.
+
+| Service | Now | To switch it on |
+|---|---|---|
+| Cloudinary | Files are kept in `apps/api/.storage` | Set the three `CLOUDINARY_*` values in `apps/api/.env` |
+| Google sign-in | The button explains that it is not set up | Set `GOOGLE_CLIENT_ID` in `apps/api/.env` and the same value as `NEXT_PUBLIC_GOOGLE_CLIENT_ID` in `apps/web/.env.local` |
+| Email | Links appear on screen in demo mode | **Needs code**: add a mail provider. Without one, production users cannot verify an email or reset a password |
+| Payments | Simulated | **Needs code**: replace the simulate step in `modules/payments` with a provider and a signed webhook |
+| Identity checks | An administrator approves sample files | **Needs code**: add a verification provider |
+| E-signature | Typed name with time and a content hash | **Needs code**: add a certified provider |
+
+## How it is built
+
+```
+apps/web         Next.js, Tailwind, React Three Fiber, Framer Motion
+apps/api         NestJS and Mongoose, one module for each area
+packages/shared  Statuses, dates and pricing, used by both
+```
+
+- **Pricing** uses the cheapest mix of daily, weekly and monthly rates. The server recalculates every price and ignores totals sent by the browser.
+- **Double booking** is prevented by the database: each product has at most one record per day. Dates are held when the owner accepts, not when a renter asks.
+- **Status changes** go through one function that only moves a booking from the status it expects, so two people acting at once cannot both succeed.
+- **Transactions** are used when MongoDB is a replica set. On a standalone server the same steps run in order, protected by the unique indexes. Use a replica set in production.
+- **Sessions** use a 15-minute access token held in memory and a rotating refresh token in an HttpOnly cookie. Reusing an old refresh token ends the session.
+- **Private files** (identity documents and evidence) are served through links that expire after ten minutes. Submitted evidence cannot be changed or deleted through the app.
+- **Overdue and unpaid bookings** are checked every five minutes.
+
+### Rules worth knowing
+
+- Days are counted inclusively, in India time.
+- A renter who cancels 48 hours or more before the start gets the full rental back, and half after that. The deposit and delivery fee always come back. The service fee does not.
+- If the owner cancels or does not turn up, the renter gets everything back.
+- Each late day costs 1.5 times the daily rate, taken from the deposit. Administrators can change this, the service fee and the payment window.
+
+## Photos
+
+Product photos are from [Unsplash](https://unsplash.com/license).

@@ -29,7 +29,7 @@ export class DepositsService {
     await this.deposits.deleteOne({ booking, status: DepositStatus.PENDING });
     await this.deposits.updateOne({ booking, status: { $in: OPEN } }, [
       { $set: { status: DepositStatus.REFUNDED, released: '$amount', reason, settledAt: new Date(), settlementReference: makeReference('DEP') } },
-    ]);
+    ], { updatePipeline: true });
   }
 
   /** Settles the deposit once, then closes the booking and frees any remaining days. */

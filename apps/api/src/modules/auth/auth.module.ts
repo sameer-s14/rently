@@ -36,7 +36,7 @@ export class AuthController {
   async google(@Body() dto: GoogleDto, @Res({ passthrough: true }) res: Response) { return this.reply(res, await this.auth.google(dto.credential)); }
 
   /** Swaps the refresh cookie for a new access token. */
-  @Public() @Throttle({ default: { limit: 60, ttl: 60_000 } }) @Post('refresh') @HttpCode(200)
+  @Public() @Throttle({ default: { limit: 300, ttl: 60_000 } }) @Post('refresh') @HttpCode(200)
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) { return this.reply(res, await this.auth.refresh(req.cookies?.[COOKIE])); }
 
   @Public() @Post('logout') @HttpCode(200)

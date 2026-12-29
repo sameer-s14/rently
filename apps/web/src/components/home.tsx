@@ -31,7 +31,7 @@ export function Hero({ cities }: { cities: string[] }) {
           <h1 className="text-[clamp(2.6rem,6.2vw,4.75rem)] leading-[1.02] font-bold text-white">Use it this weekend. Give it back on Monday.</h1>
           <p className="mt-5 max-w-lg text-lg text-white/80">Cameras, consoles, cycles and more, rented by the day from verified people in your city.</p>
           <SearchBar cities={cities} />
-          <div className="mt-6 flex flex-wrap gap-3"><Link href="/explore" className="btn-sun">Explore products</Link><Link href="/become-owner" className="btn border border-white/30 text-white hover:bg-white/10">List your product</Link></div>
+          <div className="mt-6 flex flex-wrap gap-3"><Link href="/explore" className="btn-sun">Explore products</Link><Link href="/become-owner" className="btn-ghost border-white/30 bg-transparent text-white hover:border-white/60 hover:bg-white/10">List your product</Link></div>
         </div>
         <SceneFrame load={heroScene} fallback={<Collage />} className="mt-8 h-[340px] sm:h-[440px] lg:mt-0 lg:h-[580px]" />
       </div>
@@ -55,12 +55,12 @@ function SearchBar({ cities }: { cities: string[] }) {
   const input = 'w-full bg-transparent text-[15px] text-ink placeholder:text-muted focus:outline-none';
   const cell = 'block rounded-xl px-3.5 py-2 transition focus-within:bg-mist hover:bg-mist';
   return (
-    <form onSubmit={submit} role="search" className="mt-8 grid gap-1 rounded-2xl bg-white p-2 shadow-pop sm:grid-cols-[1.5fr_1fr] xl:grid-cols-[1.35fr_0.95fr_1fr_1fr_auto]">
+    <form onSubmit={submit} role="search" className="mt-8 grid gap-1 rounded-2xl bg-white p-2 shadow-pop sm:max-w-xl sm:grid-cols-2">
       <label className={cell}><span className="block text-xs font-semibold text-ink">What</span><input name="q" className={input} placeholder="Camera, tent, sofa" /></label>
       <label className={cell}><span className="block text-xs font-semibold text-ink">City</span><select name="city" className={input}><option value="">Anywhere</option>{cities.map((c) => <option key={c}>{c}</option>)}</select></label>
       <label className={cell}><span className="block text-xs font-semibold text-ink">From</span><input name="from" type="date" min={start} max={addDays(start, 365)} value={from} onChange={(e) => setFrom(e.target.value)} className={input} /></label>
       <label className={cell}><span className="block text-xs font-semibold text-ink">To</span><input name="to" type="date" min={from || start} max={addDays(start, 365)} className={input} /></label>
-      <button className="btn-primary sm:col-span-2 xl:col-span-1 xl:px-4"><Search size={18} aria-hidden /><span className="xl:sr-only">Search</span></button>
+      <button className="btn-primary sm:col-span-2"><Search size={18} aria-hidden />Search</button>
     </form>
   );
 }

@@ -1,7 +1,6 @@
 import {
   addDays, BookingStatus as B, DATE_HOLDING_STATUSES, DepositStatus, DisputeStatus, DisputeType, eachDay, EvidenceCategory, Fulfilment, KycLevel, KycStatus, MediaCategory,
-  PaymentPurpose, PaymentStatus, ProductStatus, quote, ReportPhase, ReportStatus, Role, today,
-} from '@rently/shared';
+  PaymentPurpose, PaymentStatus, ProductStatus, quote, ReportPhase, ReportStatus, Role, today, sayDay } from '@rently/shared';
 import { hash } from 'bcryptjs';
 import { createHash } from 'crypto';
 import { existsSync, readFileSync } from 'fs';
@@ -301,12 +300,12 @@ export async function seedDatabase(conn: Connection, log: (m: string) => void = 
     }
     const link = `/bookings/${_id}`;
     const news: Partial<Record<B, [string, string, string, string][]>> = {
-      [B.REQUESTED]: [[owner, 'NEW_BOOKING', 'New booking request', `${x.name} from ${startDate} to ${endDate}.`]],
+      [B.REQUESTED]: [[owner, 'NEW_BOOKING', 'New booking request', `${x.name} from ${sayDay(startDate)} to ${sayDay(endDate)}.`]],
       [B.ACCEPTED]: [[renter, 'BOOKING_ACCEPTED', 'Booking accepted', `Pay soon to keep ${x.name}.`]], [B.PAYMENT_PENDING]: [[renter, 'BOOKING_ACCEPTED', 'Finish your payment', `${x.name} is waiting for payment.`]],
       [B.PAYMENT_FAILED]: [[renter, 'PAYMENT_FAILED', 'Payment failed (simulated)', 'Declined by the simulated bank. You can try again.']],
       [B.PAYMENT_SUCCESS]: [[owner, 'PAYMENT_SUCCESS', 'Renter has paid (simulated)', x.name]], [B.AGREEMENT_PENDING]: [[renter, 'AGREEMENT_PENDING', 'Sign your rental agreement', `${x.name} is waiting for your signature.`]],
-      [B.READY_FOR_HANDOVER]: [[renter, 'HANDOVER_REMINDER', 'Handover is next', `Your rental of ${x.name} starts on ${startDate}.`]],
-      [B.OVERDUE]: [[renter, 'OVERDUE', 'Your rental is overdue', `${x.name} was due on ${endDate}.`], [owner, 'OVERDUE', 'Rental overdue', `${x.name} was due back on ${endDate}.`]],
+      [B.READY_FOR_HANDOVER]: [[renter, 'HANDOVER_REMINDER', 'Handover is next', `Your rental of ${x.name} starts on ${sayDay(startDate)}.`]],
+      [B.OVERDUE]: [[renter, 'OVERDUE', 'Your rental is overdue', `${x.name} was due on ${sayDay(endDate)}.`], [owner, 'OVERDUE', 'Rental overdue', `${x.name} was due back on ${sayDay(endDate)}.`]],
       [B.RETURN_REQUESTED]: [[owner, 'RETURN_REQUESTED', 'Item is being returned', `Inspect ${x.name} and record its condition.`]], [B.UNDER_INSPECTION]: [[renter, 'RETURN_INSPECTION', 'Return inspected', 'Accept the inspection to settle your deposit, or dispute it.']],
       [B.DISPUTED]: [[owner, 'DISPUTE_OPENED', 'A dispute was opened', `Add your side about ${x.name}.`], [uid('admin.demo'), 'DISPUTE_OPENED', 'New dispute', `${x.name} needs review.`]],
     };
