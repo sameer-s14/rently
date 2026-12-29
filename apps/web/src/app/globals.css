@@ -1,0 +1,55 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-ink: #12211b;
+  --color-body: #46544d;
+  --color-muted: #6a7871;
+  --color-line: #dde4df;
+  --color-mist: #f3f6f3;
+  --color-pine: #0e3b2e;
+  --color-pine-700: #16503f;
+  --color-pine-100: #dcebe3;
+  --color-pine-50: #edf5f0;
+  --color-sun: #ffb930;
+  --color-sun-100: #fff1d1;
+  --color-rust: #b3361f;
+  --color-rust-50: #fdeeea;
+  --color-sky: #1e5b8c;
+  --color-sky-50: #e8f1f8;
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-head), system-ui, sans-serif;
+  --shadow-card: 0 1px 2px rgb(18 33 27 / 0.04), 0 10px 28px -14px rgb(18 33 27 / 0.18);
+  --shadow-pop: 0 4px 10px rgb(18 33 27 / 0.06), 0 24px 56px -18px rgb(18 33 27 / 0.3);
+}
+
+@layer base {
+  html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
+  body { @apply bg-white text-body antialiased; }
+  h1, h2, h3, h4 { @apply font-display text-ink; text-wrap: balance; letter-spacing: -0.02em; }
+  p { text-wrap: pretty; }
+  button, [role='button'], summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-pine); outline-offset: 2px; }
+  .on-dark :focus-visible { outline-color: var(--color-sun); }
+  ::selection { background: var(--color-sun); color: var(--color-ink); }
+}
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold whitespace-nowrap transition duration-150 active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100; }
+  .btn-primary { @apply btn bg-pine text-white hover:bg-pine-700; }
+  .btn-sun { @apply btn bg-sun text-ink hover:brightness-95; }
+  .btn-ghost { @apply btn border border-line bg-white text-ink hover:border-pine/40 hover:bg-mist; }
+  .btn-danger { @apply btn border border-rust/30 bg-white text-rust hover:bg-rust-50; }
+  .btn-sm { @apply min-h-9 rounded-lg px-3 text-[13px]; }
+  .card { @apply rounded-2xl border border-line bg-white; }
+  .field { @apply min-h-11 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-[15px] text-ink transition placeholder:text-muted/70 hover:border-pine/40 focus:border-pine focus:ring-3 focus:ring-pine/12 focus:outline-none disabled:bg-mist; }
+  .label { @apply mb-1.5 block text-sm font-medium text-ink; }
+  .link { @apply font-medium text-pine underline decoration-pine/30 underline-offset-4 hover:decoration-pine; }
+  .tnum { font-variant-numeric: tabular-nums; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
