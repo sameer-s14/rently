@@ -1,3 +1,4 @@
+
 import { Controller, Get, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
@@ -25,34 +26,70 @@ import { ReviewsModule } from './modules/reviews/reviews.module';
 import { UsersModule } from './modules/users/users.module';
 import { VerificationModule } from './modules/verification/verification.module';
 
-@ApiExcludeController() @Controller('health')
-class HealthController { @Public() @Get() ok() { return { ok: true }; } }
+@ApiExcludeController()
+@Controller('health')
+class HealthController {
+  @Public()
+  @Get()
+  ok() {
+    return { ok: true };
+  }
+}
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
-    MongooseModule.forRootAsync({ inject: [ConfigService],useFactory: (c: ConfigService) => {
-  const uri = c.get<string>('MONGODB_URI');
 
-  console.log('[DB CONFIG]', {
-    exists: Boolean(uri),
-    protocol: uri?.split(':')[0],
-    isLocal: /localhost|127\.0\.0\.1/.test(uri ?? ''),
-    nodeEnv: process.env.NODE_ENV,
-  });
+    MongooseModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (c: ConfigService) => {
+        const uri = c.get<string>('MONGODB_URI');
 
-  return {
-    uri,
-    serverSelectionTimeoutMS: 5000,
-  };
-} ,
+        console.log('[DB CONFIG]', {
+          exists: Boolean(uri),
+          protocol: uri?.split(':')[0],
+          isLocal: /localhost|127\.0\.0\.1/.test(uri ?? ''),
+          nodeEnv: process.env.NODE_ENV,
+        });
+
+        return {
+          uri,
+          serverSelectionTimeoutMS: 5000,
+        };
+      },
+    }),
+
     JwtModule.register({ global: true }),
     ScheduleModule.forRoot(),
-    ThrottlerModule.forRoot({ throttlers: [{ ttl: 60_000, limit: 300 }], skipIf: () => process.env.NODE_ENV === 'test' && process.env.TEST_THROTTLE !== 'on' }),
-    DatabaseModule, CoreModule, MediaModule, BookingFlowModule, CatalogModule, AuthModule, UsersModule, VerificationModule,
-    AgreementsModule, PaymentsModule, BookingsModule, ReportsModule, DisputesModule, ReviewsModule, CommsModule, AdminModule,
+    ThrottlerModule.forRoot({
+      throttlers: [{ ttl: 60_000, limit: 300 }],
+      skipIf: () =>
+        process.env.NODE_ENV === 'test' &&
+        process.env.TEST_THROTTLE !== 'on',
+    }),
+
+    DatabaseModule,
+    CoreModule,
+    MediaModule,
+    BookingFlowModule,
+    CatalogModule,
+    AuthModule,
+    UsersModule,
+    VerificationModule,
+    AgreementsModule,
+    PaymentsModule,
+    BookingsModule,
+    ReportsModule,
+    DisputesModule,
+    ReviewsModule,
+    CommsModule,
+    AdminModule,
   ],
   controllers: [HealthController],
-  providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }, { provide: APP_GUARD, useClass: ThrottlerGuard }, { provide: APP_GUARD, useClass: AuthGuard }],
+  providers: [
+    { provide: APP_FILTER, useClass: AllExceptionsFilter },
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: AuthGuard },
+  ],
 })
 export class AppModule {}
