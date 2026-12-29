@@ -1,0 +1,18 @@
+{
+  "name": "rently",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": ["packages/*", "apps/*"],
+  "engines": { "node": ">=20.9" },
+  "scripts": {
+    "postinstall": "npm run build -w @rently/shared",
+    "dev": "concurrently -n api,web -c green,yellow \"npm run dev -w @rently/api\" \"npm run dev -w @rently/web\"",
+    "build": "npm run build -w @rently/shared && concurrently -n api,web --kill-others-on-fail \"npm run build -w @rently/api\" \"npm run build -w @rently/web\"",
+    "start": "concurrently -n api,web -c green,yellow \"npm run start -w @rently/api\" \"npm run start -w @rently/web\"",
+    "seed": "npm run seed -w @rently/api",
+    "seed:reset": "npm run seed:reset -w @rently/api",
+    "typecheck": "concurrently -n api,web \"npm run typecheck -w @rently/api\" \"npm run typecheck -w @rently/web\"",
+    "test": "concurrently -n api,web \"npm test -w @rently/api\" \"npm test -w @rently/web\""
+  },
+  "devDependencies": { "concurrently": "^9.2.0", "typescript": "~5.9.3" }
+}
