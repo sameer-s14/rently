@@ -38,6 +38,16 @@ async function bootstrap() {
 
   await app.init();
 
+console.log(
+  '[REGISTERED ROUTES]',
+  app.getHttpAdapter().getInstance()._router?.stack
+    ?.filter((layer: any) => layer.route)
+    .map((layer: any) => ({
+      path: layer.route.path,
+      methods: layer.route.methods,
+    })),
+);
+
   new Logger('Rently').log('NestJS serverless application initialized');
 
   return app.getHttpAdapter().getInstance();
