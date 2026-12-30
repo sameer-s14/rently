@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { PageHero } from '@/components/page-hero';
 export default function NotFound() {
-  return <div className="wrap py-28 text-center"><h1 className="text-3xl font-bold">This page is not here</h1><p className="mx-auto mt-3 max-w-md">The listing may have been taken down, or the link may be wrong.</p><Link href="/explore" className="btn-primary mt-7">Explore products</Link></div>;
+  return <div className="flush"><PageHero title="This page is not here" text="The listing may have been taken down, or the link may be wrong." photo="/products/vacuum.jpg"><Link href="/explore" className="btn-sun">Explore products</Link><Link href="/" className="btn-ghost border-white/30 bg-transparent text-white hover:border-white/60 hover:bg-white/10">Go home</Link></PageHero></div>;
 }

@@ -46,7 +46,8 @@
   /* Signed-in areas: a soft page with white panels on it. */
   .area { --color-mist: #e9efea; min-height: 70vh; background: #f4f7f3; @apply pb-20; }
   .area .card { box-shadow: 0 1px 2px rgb(18 33 27 / 0.03), 0 8px 24px -18px rgb(18 33 27 / 0.25); }
-  main:has(.area) + footer { margin-top: 0 !important; }
+  main:has(.flush) { min-height: 0; }
+  main:has(.area, .flush) + footer { margin-top: 0 !important; }
   .field { @apply min-h-11 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-[15px] text-ink transition placeholder:text-muted/70 hover:border-pine/40 focus:border-pine focus:ring-3 focus:ring-pine/12 focus:outline-none disabled:bg-mist; }
   .label { @apply mb-1.5 block text-sm font-medium text-ink; }
   .link { @apply font-medium text-pine underline decoration-pine/30 underline-offset-4 hover:decoration-pine; }

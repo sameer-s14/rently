@@ -57,7 +57,7 @@ The other seeded people use `Demo@1234`. The renter and owner buttons also appea
 | `npm test` | API and web tests. The API tests need MongoDB, and use their own temporary databases |
 | `npm run typecheck` | TypeScript checks |
 | `npm run seed` | Adds the sample data. Safe to run again |
-| `npm run seed:reset` | **Deletes everything** in the Rently collections, then seeds again |
+| `npm run seed:reset` | Deletes Rently data and loads the samples again. Only runs on a database on this computer |
 | `npm run seed:live` | Fills an empty online database with the sample data. See **Put it online** |
 
 ## Try the whole journey

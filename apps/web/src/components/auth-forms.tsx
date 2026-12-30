@@ -1,5 +1,6 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
+import { CalendarCheck, Camera, Hand, ShieldCheck, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Script from 'next/script';
@@ -9,12 +10,17 @@ import { type Me, useAuth, useSide } from '@/lib/auth';
 import { safeNext } from '@/lib/format';
 import { Button, Field, Img, Notice, useAction } from './ui';
 
-export const AuthShell = ({ title, intro, children }: { title: string; intro?: React.ReactNode; children: React.ReactNode }) => (
-  <div className="grid lg:grid-cols-[1fr_44%]">
+const POINTS = { renter: [CalendarCheck, 'Plans change', 'Cancel 48 hours ahead and get the full rental back.', ShieldCheck, 'Checked owners', 'Everyone is verified before they can list.', Wallet, 'Deposits come back', 'Released once the return is inspected.'], owner: [Hand, 'You approve every request', 'Nothing is booked until you say yes.', Wallet, 'Deposits on every rental', 'Held until you have inspected the item.', Camera, 'Photos before and after', 'Locked once submitted, so nobody can argue.'] } as const;
+export const AuthShell = ({ title, intro, side = 'renter', children }: { title: string; intro?: React.ReactNode; side?: 'renter' | 'owner'; children: React.ReactNode }) => {
+  const p = POINTS[side];
+  return (
+  <div className="grid lg:min-h-[calc(100dvh-72px)] lg:grid-cols-[1fr_46%] flush">
     <div className="mx-auto w-full max-w-lg px-4 py-12 sm:px-8 lg:py-16"><h1 className="text-3xl font-bold sm:text-4xl">{title}</h1>{intro && <div className="mt-2">{intro}</div>}<div className="mt-8">{children}</div></div>
-    <div className="relative hidden lg:block"><Img src="/products/gravel-bike.jpg" alt="" sizes="44vw" priority /></div>
+    <div className="relative hidden lg:block"><div className="sticky top-[72px] h-[calc(100dvh-72px)] overflow-hidden"><Img src={side === 'owner' ? '/products/nikon-d750.jpg' : '/products/gravel-bike.jpg'} alt="" sizes="46vw" priority /><div className="absolute inset-0 bg-linear-to-t from-pine via-pine/60 to-transparent" />
+      <ul className="absolute inset-x-12 bottom-12 space-y-5 text-white">{[0, 3, 6].map((i) => { const Icon = p[i] as React.ElementType; return <li key={i} className="flex gap-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sun text-ink"><Icon size={21} aria-hidden /></span><div><p className="font-display text-lg font-semibold">{p[i + 1] as string}</p><p className="text-white/85">{p[i + 2] as string}</p></div></li>; })}</ul></div></div>
   </div>
-);
+  );
+};
 const home = (u: Me) => (u.roles.includes('ADMIN') ? '/admin' : u.roles.includes('OWNER') ? '/owner' : '/dashboard');
 const DEMO = [['renter', 'Renter', 'renter.demo@rentmarket.test', 'Renter@123'], ['owner', 'Owner', 'owner.demo@rentmarket.test', 'Owner@123'], ['admin', 'Admin', 'admin.demo@rentmarket.test', 'Admin@123']] as const;
 
