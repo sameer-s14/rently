@@ -17,7 +17,7 @@ export function usePaged(path: string, tab = '', q = '') {
   const url = `${path}${path.includes('?') ? '&' : '?'}page=${page}&limit=15${extra && `&${extra}`}`;
   return { ...useQuery({ queryKey: ['list', url], queryFn: () => api(url), placeholderData: keepPreviousData }), setPage };
 }
-export const Tabs = ({ tabs, value, onChange }: { tabs: Tab[]; value: string; onChange: (q: string) => void }) => <div className="mb-5 flex gap-2 overflow-x-auto p-1" role="group" aria-label="Show">{tabs.map((t) => <button key={t.query} type="button" aria-pressed={t.query === value} onClick={() => onChange(t.query)} className={cx('min-h-9 rounded-full px-4 text-sm font-medium whitespace-nowrap transition', t.query === value ? 'bg-ink text-white' : 'bg-mist hover:text-ink')}>{t.text}</button>)}</div>;
+export const Tabs = ({ tabs, value, onChange }: { tabs: Tab[]; value: string; onChange: (q: string) => void }) => <div className="mb-5 flex gap-2 overflow-x-auto p-1" role="group" aria-label="Show">{tabs.map((t) => <button key={t.query} type="button" aria-pressed={t.query === value} onClick={() => onChange(t.query)} className={cx('min-h-9 rounded-full px-4 text-sm font-medium whitespace-nowrap transition', t.query === value ? 'bg-ink text-white' : 'border border-line bg-white hover:text-ink')}>{t.text}</button>)}</div>;
 
 /** A table on wide screens, and labelled rows on phones. */
 export function Table({ rows, columns, caption }: { rows: any[]; columns: Column[]; caption: string }) {
@@ -50,7 +50,7 @@ export function BookingRow({ b, as }: { b: any; as: 'renter' | 'owner' }) {
   const todo = TODO[as][b.status];
   const other = as === 'renter' ? b.owner : b.renter;
   return (
-    <li className="relative flex flex-wrap items-center gap-x-5 gap-y-3 py-4 transition hover:bg-mist/60 sm:px-3">
+    <li className="relative flex flex-wrap items-center gap-x-5 gap-y-3 py-4 ">
       <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl"><Img src={b.product?.images?.[0]?.url} alt="" sizes="80px" width={160} /></div>
       <div className="min-w-0 flex-1 basis-48"><h3 className="truncate text-base font-semibold tracking-normal"><Link href={`${as === 'owner' ? '/owner' : ''}/bookings/${b._id}`} className="after:absolute after:inset-0">{b.product?.name}</Link></h3><p className="tnum text-sm">{fmtRange(b.startDate, b.endDate)}</p><p className="text-sm text-muted">{as === 'renter' ? 'From' : 'To'} {other?.name}</p></div>
       <div className="flex items-center gap-3 sm:w-52 sm:flex-col sm:items-end sm:gap-1.5"><Badge status={b.status} />{todo ? <span className="text-sm font-semibold text-pine">{todo}</span> : <span className="tnum text-sm">{inr(b.charges.total)}</span>}</div>
@@ -64,7 +64,7 @@ export function BookingList({ as, tabs, limit, empty, action }: { as: 'renter' |
   return (
     <>
       {tabs && <Tabs tabs={tabs} value={tab} onChange={setTab} />}
-      {list.error ? <ErrorNotice error={list.error} retry={() => list.refetch()} /> : !items ? <Skeleton /> : !items.length ? <Empty title={empty} action={action} /> : <><ul className={cx('divide-y divide-line border-y border-line', list.isPlaceholderData && 'opacity-60')}>{items.map((b: any) => <BookingRow key={b._id} b={b} as={as} />)}</ul>{!limit && <Pager page={list.data.page} pages={list.data.pages} onPage={list.setPage} />}</>}
+      {list.error ? <ErrorNotice error={list.error} retry={() => list.refetch()} /> : !items ? <Skeleton /> : !items.length ? <Empty title={empty} action={action} /> : <><ul className={cx('card divide-y divide-line px-4 sm:px-5', list.isPlaceholderData && 'opacity-60')}>{items.map((b: any) => <BookingRow key={b._id} b={b} as={as} />)}</ul>{!limit && <Pager page={list.data.page} pages={list.data.pages} onPage={list.setPage} />}</>}
     </>
   );
 }

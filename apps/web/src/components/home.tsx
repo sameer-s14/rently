@@ -15,17 +15,20 @@ export const Reveal = ({ children, className, delay = 0 }: { children: React.Rea
 
 export function Hero({ cities }: { cities: string[] }) {
   return (
+    <>
     <section className="on-dark relative overflow-hidden bg-pine">
-      <div className="wrap grid items-center gap-x-8 pt-12 pb-10 lg:min-h-[660px] lg:grid-cols-[1.05fr_1fr] lg:py-14">
+      <div className="wrap grid items-center gap-x-8 pt-12 pb-24 lg:min-h-[600px] lg:grid-cols-[1.05fr_1fr] lg:pt-14 lg:pb-28">
         <div className="relative z-10">
           <h1 className="text-[clamp(2.6rem,6.2vw,4.75rem)] leading-[1.02] font-bold text-white">Use it this weekend. Give it back on Monday.</h1>
           <p className="mt-5 max-w-lg text-lg text-white/80">Cameras, consoles, cycles and more, rented by the day from verified people in your city.</p>
-          <SearchBar cities={cities} />
-          <div className="mt-6 flex flex-wrap gap-3"><Link href="/explore" className="btn-sun">Explore products</Link></div>
+          <div className="mt-8 flex flex-wrap gap-3"><Link href="/explore" className="btn-sun">Explore products</Link></div>
         </div>
+        <div className="pointer-events-none absolute top-1/2 right-0 hidden h-[640px] w-[640px] -translate-y-1/2 rounded-full bg-pine-700/70 lg:block" aria-hidden />
         <PhotoRing className="mt-6 h-[345px] sm:h-[420px] lg:mt-0 lg:h-[520px]" />
       </div>
     </section>
+    <div className="wrap relative z-20 -mt-14"><SearchBar cities={cities} /></div>
+    </>
   );
 }
 
@@ -45,22 +48,22 @@ function SearchBar({ cities }: { cities: string[] }) {
   const input = 'w-full bg-transparent text-[15px] text-ink placeholder:text-muted focus:outline-none';
   const cell = 'block rounded-xl px-3.5 py-2 transition focus-within:bg-mist hover:bg-mist';
   return (
-    <form onSubmit={submit} role="search" className="mt-8 grid gap-1 rounded-2xl bg-white p-2 shadow-pop sm:max-w-xl sm:grid-cols-2">
+    <form onSubmit={submit} role="search" className="grid gap-1 rounded-3xl border border-line bg-white p-3 shadow-pop sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto] lg:items-center">
       <label className={cell}><span className="block text-xs font-semibold text-ink">What</span><input name="q" className={input} placeholder="Camera, tent, sofa" /></label>
       <label className={cell}><span className="block text-xs font-semibold text-ink">City</span><select name="city" className={input}><option value="">Anywhere</option>{cities.map((c) => <option key={c}>{c}</option>)}</select></label>
       <label className={cell}><span className="block text-xs font-semibold text-ink">From</span><input name="from" type="date" min={start} max={addDays(start, 365)} value={from} onChange={(e) => setFrom(e.target.value)} className={input} /></label>
       <label className={cell}><span className="block text-xs font-semibold text-ink">To</span><input name="to" type="date" min={from || start} max={addDays(start, 365)} className={input} /></label>
-      <button className="btn-primary sm:col-span-2"><Search size={18} aria-hidden />Search</button>
+      <button className="btn-sun min-h-14 px-8 text-base sm:col-span-2 lg:col-span-1"><Search size={18} aria-hidden />Search</button>
     </form>
   );
 }
 
 const PICKS: { name: string; photos: [string, string, string]; text: string; href: string; link: string }[] = [
+  { name: 'Audio', photos: ['headphones', 'wood-headphones', 'speaker'], text: 'For the long flight, the house party, or a week of testing before you buy.', href: '/explore?category=electronics', link: 'See electronics' },
   { name: 'Cameras', photos: ['sony-a7', 'nikon-d750', 'lens'], text: 'For the wedding, the trip or the first paid shoot. Bodies, lenses and drones.', href: '/explore?category=cameras', link: 'See cameras' },
   { name: 'Laptops', photos: ['macbook', 'laptop-slim', 'gaming-laptop'], text: 'For the week yours is being repaired, or a month of heavy editing.', href: '/explore?category=laptops', link: 'See laptops' },
   { name: 'Cycles', photos: ['city-bike', 'gravel-bike', 'road-bike-black'], text: 'For one long ride or a season of short ones.', href: '/explore?category=sports', link: 'See sports gear' },
   { name: 'Consoles', photos: ['ps5', 'xbox', 'ps4'], text: 'For birthdays, rainy weekends and finding out if you would really use one.', href: '/explore?category=electronics', link: 'See electronics' },
-  { name: 'Audio', photos: ['headphones', 'wood-headphones', 'speaker'], text: 'For the long flight, the house party, or a week of testing before you buy.', href: '/explore?category=electronics', link: 'See electronics' },
 ];
 export function Showcase() {
   const [i, setI] = useState(0);
