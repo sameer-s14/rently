@@ -71,7 +71,7 @@ describe('authentication and access', () => {
   });
 
   it('reports Google sign-in as off when it is not configured', async () => {
-    expect((await h.http().get('/api/auth/config').expect(200)).body).toEqual({ demo: true, google: false });
+    expect((await h.http().get('/api/auth/config').expect(200)).body).toEqual({ demo: ['renter', 'owner', 'admin'], google: false });
     await h.http().post('/api/auth/google').send({ credential: 'x' }).expect(503);
   });
 

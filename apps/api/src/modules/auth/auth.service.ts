@@ -8,7 +8,7 @@ import { createHmac, randomBytes, randomUUID } from 'crypto';
 import { OAuth2Client } from 'google-auth-library';
 import { Model } from 'mongoose';
 import { isAdmin } from '../../common/auth';
-import { isDemo } from '../../common/env';
+import { demoRoleOf, demoRoles, isDemo, isProduction } from '../../common/env';
 import { AuthToken, User, UserDocument } from '../../database/schemas';
 import { privateUser } from '../users/user.view';
 import type { LoginDto, RegisterDto } from './auth.dto';
@@ -38,14 +38,16 @@ export class AuthService {
     const user = await this.users.findOne({ email: dto.email, deletedAt: null }).select('+passwordHash');
     // Compare against something either way, so timing does not reveal which emails exist.
     const ok = await compare(dto.password, user?.passwordHash ?? DUMMY_HASH);
-    if (!user || !user.passwordHash || !ok) throw new UnauthorizedException('Email or password is incorrect');
+    // The sample admin password is published, so it must not open an administrator account online.
+    const published = isProduction(this.config) && dto.password === 'Admin@123' && demoRoleOf(dto.email) === 'admin';
+    if (!user || !user.passwordHash || !ok || published) throw new UnauthorizedException('Email or password is incorrect');
     return this.startSession(user);
   }
 
   async demo(role: string) {
-    if (!isDemo(this.config)) throw new ForbiddenException('Demo sign-in is turned off');
+    if (!demoRoles(this.config).includes(role)) throw new ForbiddenException('Demo sign-in is turned off');
     const user = await this.users.findOne({ email: `${role}.demo@rentmarket.test` });
-    if (!user) throw new ServiceUnavailableException('Demo accounts are missing. Run "npm run seed" first.');
+    if (!user) throw new ServiceUnavailableException('The demo accounts have not been loaded into this database yet');
     return this.startSession(user);
   }
 
@@ -128,6 +130,9 @@ export class AuthService {
   }
 
   private async startSession(user: UserDocument, family: string = randomUUID()) {
+    const guest = demoRoleOf(user.email);
+    // Their passwords are published, so switching guests off has to close password sign-in and open sessions too.
+    if (guest && guest !== 'admin' && !demoRoles(this.config).includes(guest)) throw new ForbiddenException('Demo sign-in is turned off');
     if (user.suspended) throw new ForbiddenException('This account is suspended. Contact support for help.');
     const accessToken = await this.jwt.signAsync({ sub: String(user._id) }, { secret: this.config.get('JWT_ACCESS_SECRET'), expiresIn: '15m' });
     return { accessToken, refreshToken: await this.issue(user, 'REFRESH', REFRESH_TTL_MS, family), user: privateUser(user) };

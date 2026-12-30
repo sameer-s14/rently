@@ -95,8 +95,8 @@ export async function resetDatabase(conn: Connection) {
   }
 }
 
-/** With a private password, the three demo accounts use it and everyone else gets one nobody knows. */
-export async function seedDatabase(conn: Connection, log: (m: string) => void = () => undefined, privatePassword?: string) {
+/** Online, the admin gets a private password and the other sample people one nobody knows. The two guest accounts stay public. */
+export async function seedDatabase(conn: Connection, log: (m: string) => void = () => undefined, adminPassword?: string) {
   const m = Object.fromEntries(S.MODELS.map(({ name, schema }) => [name, conn.models[name] ?? conn.model(name, schema as any)])) as Record<string, Model<any>>;
   await Promise.all(Object.values(m).map((x) => x.createIndexes()));
   const now = Date.now();
@@ -127,8 +127,8 @@ export async function seedDatabase(conn: Connection, log: (m: string) => void = 
   await m.PlatformSettings.updateOne({ key: 'default' }, { $setOnInsert: { serviceFeePercent: 5, lateFeeMultiplier: 1.5, paymentWindowHours: 24 } }, { upsert: true });
 
   // People and identity checks
-  const passwords: Record<string, string> = privatePassword ? { 'renter.demo': privatePassword, 'owner.demo': privatePassword, 'admin.demo': privatePassword } : { 'renter.demo': 'Renter@123', 'owner.demo': 'Owner@123', 'admin.demo': 'Admin@123' };
-  const sharedHash = await hash(privatePassword ? randomBytes(32).toString('hex') : 'Demo@1234', 10);
+  const passwords: Record<string, string> = { 'renter.demo': 'Renter@123', 'owner.demo': 'Owner@123', 'admin.demo': adminPassword ?? 'Admin@123' };
+  const sharedHash = await hash(adminPassword ? randomBytes(32).toString('hex') : 'Demo@1234', 10);
   for (const [i, [handle, name, city, role, kyc, bio]] of PEOPLE.entries()) {
     const _id = uid(handle);
     const joined = new Date(now - (420 - i * 9) * DAY);

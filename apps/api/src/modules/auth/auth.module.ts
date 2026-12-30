@@ -4,7 +4,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { CurrentUser, Public } from '../../common/auth';
-import { isDemo, isProduction } from '../../common/env';
+import { demoRoles, isProduction } from '../../common/env';
 import type { UserDocument } from '../../database/schemas';
 import { privateUser } from '../users/user.view';
 import { DemoLoginDto, EmailDto, GoogleDto, LoginDto, RegisterDto, ResetPasswordDto, TokenDto } from './auth.dto';
@@ -20,7 +20,7 @@ export class AuthController {
 
   /** Which sign-in methods this server offers. */
   @Public() @Get('config')
-  options() { return { demo: isDemo(this.config), google: !!this.config.get('GOOGLE_CLIENT_ID') }; }
+  options() { return { demo: demoRoles(this.config), google: !!this.config.get('GOOGLE_CLIENT_ID') }; }
 
   @Public() @Strict() @Post('register')
   async register(@Body() dto: RegisterDto, @Res({ passthrough: true }) res: Response) { return this.reply(res, await this.auth.register(dto)); }
@@ -28,7 +28,7 @@ export class AuthController {
   @Public() @Strict() @Post('login') @HttpCode(200)
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) { return this.reply(res, await this.auth.login(dto)); }
 
-  /** One-click demo accounts. Unavailable in production. */
+  /** One-click guest accounts. Set DEMO_MODE=false to remove them. Production never offers the admin one. */
   @Public() @Throttle({ default: { limit: 30, ttl: 60_000 } }) @Post('demo') @HttpCode(200)
   async demo(@Body() dto: DemoLoginDto, @Res({ passthrough: true }) res: Response) { return this.reply(res, await this.auth.demo(dto.role)); }
 

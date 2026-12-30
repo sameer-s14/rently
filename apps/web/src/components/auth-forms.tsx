@@ -24,7 +24,7 @@ function useNext() {
   const go = useCallback((u: Me) => router.replace(next ?? home(u)), [router, next]);
   return { next, go, suffix: next ? `?next=${encodeURIComponent(next)}` : '' };
 }
-const useMethods = () => useQuery({ queryKey: ['auth-config'], queryFn: () => api<{ demo: boolean; google: boolean }>('/auth/config'), staleTime: Infinity });
+const useMethods = () => useQuery({ queryKey: ['auth-config'], queryFn: () => api<{ demo: string[]; google: boolean }>('/auth/config'), staleTime: Infinity });
 
 function GoogleButton() {
   const id = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
@@ -73,9 +73,9 @@ export function LoginForm() {
       </form>
       <Or /><GoogleButton />
       <p className="mt-6 text-center text-[15px]">New here? <Link href={`/register${suffix}`} className="link">Create an account</Link></p>
-      {data?.demo && (
-        <section className="mt-9 rounded-2xl bg-sun-100 p-5 sm:p-6" aria-labelledby="demo"><h2 id="demo" className="text-lg font-semibold">Demo access</h2><p className="mt-1 text-sm text-ink/80">Sample accounts with bookings already in progress. They are switched off in production.</p>
-          <ul className="mt-4 space-y-2.5">{DEMO.map(([role, name, mail, pass]) => <li key={role} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl bg-white p-3"><div className="min-w-0 text-[13px]"><p className="break-all text-ink">{mail}</p><p>Password: <code className="font-mono text-ink">{pass}</code></p></div><Button className="btn-primary btn-sm" busy={busy === role} disabled={!!busy} onClick={() => enter(role, '/auth/demo', { role })}>Continue as Demo {name}</Button></li>)}</ul></section>
+      {!!data?.demo.length && (
+        <section className="mt-9 rounded-2xl bg-sun-100 p-5 sm:p-6" aria-labelledby="demo"><h2 id="demo" className="text-lg font-semibold">Try it as a guest</h2><p className="mt-1 text-sm text-ink/80">No sign-up needed. These sample accounts already have bookings in progress. Other visitors share them, so do not enter anything personal.</p>
+          <ul className="mt-4 space-y-2.5">{DEMO.filter(([role]) => data.demo.includes(role)).map(([role, name, mail, pass]) => <li key={role} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl bg-white p-3"><div className="min-w-0 text-[13px]"><p className="break-all text-ink">{mail}</p><p>Password: <code className="font-mono text-ink">{pass}</code></p></div><Button className="btn-primary btn-sm" busy={busy === role} disabled={!!busy} onClick={() => enter(role, '/auth/demo', { role })}>Continue as Demo {name}</Button></li>)}</ul></section>
       )}
     </>
   );

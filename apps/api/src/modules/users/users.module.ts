@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Module, NotFoundException, Param, Patch, Post, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Module, NotFoundException, Param, Patch, Post, UnauthorizedException, ForbiddenException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { MediaCategory, ProductStatus, Role } from '@rently/shared';
@@ -6,6 +6,7 @@ import { compare, hash } from 'bcryptjs';
 import { IsMongoId, IsOptional, IsString, Matches, MaxLength, MinLength, ValidateIf } from 'class-validator';
 import { Model } from 'mongoose';
 import { CurrentUser, Public } from '../../common/auth';
+import { demoRoleOf } from '../../common/env';
 import { IdPipe } from '../../common/http';
 import { AuthToken, Product, Review, User, UserDocument } from '../../database/schemas';
 import { MediaService } from '../media/media.service';
@@ -46,6 +47,8 @@ export class UsersController {
 
   @ApiBearerAuth() @Post('me/password') @HttpCode(200)
   async password(@CurrentUser() user: UserDocument, @Body() dto: ChangePasswordDto) {
+    // Visitors share these two, so one of them must not be able to lock out the rest.
+    if (['renter', 'owner'].includes(demoRoleOf(user.email) ?? '')) throw new ForbiddenException('The shared demo accounts keep their password');
     const full = await this.users.findById(user._id).select('+passwordHash');
     if (full!.passwordHash && !(await compare(dto.currentPassword ?? '', full!.passwordHash))) throw new UnauthorizedException('Your current password is incorrect');
     await this.users.updateOne({ _id: user._id }, { passwordHash: await hash(dto.newPassword, 10) });

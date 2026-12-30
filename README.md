@@ -36,7 +36,7 @@ The sign-in page has a one-click button for each.
 | Owner | owner.demo@rentmarket.test | `Owner@123` |
 | Administrator | admin.demo@rentmarket.test | `Admin@123` |
 
-The other seeded people use `Demo@1234`. Demo sign-in is always off when `NODE_ENV=production`. The seed also refuses to run there, because these passwords are public.
+The other seeded people use `Demo@1234`. The renter and owner buttons also appear online by default. Set `DEMO_MODE=false` on the API to remove them, which blocks those two accounts as well. The admin button never appears in production, and the public admin password does not work there. The normal seed refuses to run in production.
 
 ### Commands
 
@@ -82,15 +82,15 @@ Everything works without these. Each has a local stand-in until you add it.
 
 ### Fill the live database
 
-The normal seed uses public passwords, so use this one instead. Choose a private password of at least 12 characters, with a letter and a number. In PowerShell:
+The normal seed gives the admin a public password, so use this one instead. Choose a private admin password of at least 12 characters, with a letter and a number. In PowerShell:
 
 ```powershell
 $env:LIVE_MONGODB_URI = "your Atlas connection string, with /rently before the ?"
-$env:LIVE_DEMO_PASSWORD = "your private password"
+$env:LIVE_ADMIN_PASSWORD = "your private admin password"
 npm run seed:live
 ```
 
-The admin, owner and renter demo accounts all use that password. The other sample people cannot sign in, so nobody answers requests sent to them. It never deletes anything, and it stops if sample accounts are already there.
+Sign in as `admin.demo@rentmarket.test` with that password. The renter and owner work from the guest buttons. The other sample people cannot sign in, so nobody answers requests sent to them. It never deletes anything, and it stops if sample accounts are already there.
 
 The browser only talks to the website, which passes `/api` requests on to the API. This keeps the sign-in cookie working across two domains.
 
