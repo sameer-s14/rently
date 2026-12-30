@@ -56,10 +56,18 @@ export function useAuth() {
   return c;
 }
 
+/** Renting and lending are separate areas of the site. This says which one the visitor is in. */
+export function useSide() {
+  const path = usePathname();
+  const owner = path === '/owner' || path.startsWith('/owner/');
+  return { side: owner ? ('owner' as const) : ('renter' as const), base: owner ? '/owner' : '/dashboard', bookings: owner ? '/owner/bookings' : '/bookings' };
+}
+
 /** Returns a function that sends guests to sign in, then back to exactly where they were. */
 export function useLoginRedirect() {
   const router = useRouter();
-  return useCallback((next?: string) => router.push(`/login?next=${encodeURIComponent(next ?? window.location.pathname + window.location.search + window.location.hash)}`), [router]);
+  const door = useSide().side === 'owner' ? '/owner/login' : '/login';
+  return useCallback((next?: string) => router.push(`${door}?next=${encodeURIComponent(next ?? window.location.pathname + window.location.search + window.location.hash)}`), [router, door]);
 }
 
 export function RequireAuth({ role, children }: { role?: 'OWNER' | 'ADMIN'; children: React.ReactNode }) {

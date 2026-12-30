@@ -1,11 +1,11 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { Bell, ChevronDown, LayoutDashboard, LogOut, Menu, MessageSquare, Package, Shield, User, X } from 'lucide-react';
+import { Bell, ChevronDown, LayoutDashboard, LogOut, Menu, MessageSquare, Shield, User, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useSide } from '@/lib/auth';
 import { Avatar, cx } from './ui';
 
 export const Logo = ({ light }: { light?: boolean }) => (
@@ -17,11 +17,14 @@ const NAV = [['/', 'Home'], ['/explore', 'Explore'], ['/categories', 'Categories
 
 export function useUnread() {
   const { user } = useAuth();
-  return useQuery({ queryKey: ['unread'], queryFn: () => api<{ notifications: number; messages: number }>('/notifications/unread'), enabled: !!user, refetchInterval: 30_000 }).data;
+  const { side } = useSide();
+  return useQuery({ queryKey: ['unread', side], queryFn: () => api<{ notifications: number; messages: number }>(`/notifications/unread?as=${side}`), enabled: !!user, refetchInterval: 30_000 }).data;
 }
 
 export function Header() {
   const { user, ready, isOwner, isAdmin, signOut } = useAuth();
+  const { side, base } = useSide();
+  const lending = side === 'owner';
   const path = usePathname();
   const router = useRouter();
   const unread = useUnread();
@@ -37,25 +40,27 @@ export function Header() {
     return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); };
   }, []);
 
-  const listHref = isOwner ? '/owner/products/new' : '/become-owner';
-  const personal: [string, string, React.ElementType][] = isAdmin ? [['/admin', 'Admin dashboard', Shield]] : [['/dashboard', 'My rentals', LayoutDashboard], ...(isOwner ? [['/owner', 'Owner dashboard', Package] as [string, string, React.ElementType]] : [])];
-  if (user) personal.push(['/dashboard/messages', 'Messages', MessageSquare], ['/dashboard/profile', 'Profile', User]);
-  const leave = async () => { await signOut(); router.push('/'); };
+  const personal: [string, string, React.ElementType][] = isAdmin ? [['/admin', 'Admin dashboard', Shield]] : [[base, lending ? 'Dashboard' : 'My rentals', LayoutDashboard]];
+  personal.push([`${base}/messages`, 'Messages', MessageSquare], [`${base}/profile`, 'Profile', User]);
+  // One quiet link leads across. Nothing else from the other side appears here.
+  const across: [string, string] | null = lending ? ['/', 'Go to rental site'] : isAdmin ? null : [isOwner ? '/owner' : '/become-owner', isOwner ? 'Owner dashboard' : 'For owners'];
+  const nav = lending ? [] : NAV;
+  const leave = async () => { await signOut(); router.push(lending ? '/owner/login' : '/'); };
   const here = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur-sm">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-lg focus:bg-pine focus:px-4 focus:py-2 focus:text-white">Skip to content</a>
       <div className="wrap flex h-16 items-center gap-6 lg:h-[72px]">
-        <Link href="/" aria-label="Rently home"><Logo /></Link>
-        <nav className="hidden gap-1 lg:flex" aria-label="Main">
-          {NAV.map(([href, text]) => <Link key={href} href={href} aria-current={here(href) ? 'page' : undefined} className={cx('rounded-lg px-3 py-2 text-[15px] font-medium transition hover:bg-mist hover:text-ink', here(href) && 'text-pine')}>{text}</Link>)}
-        </nav>
+        <Link href={lending ? '/owner' : '/'} aria-label={lending ? 'Owner home' : 'Rently home'} className="flex items-center gap-2.5"><Logo />{lending && <span className="rounded-full bg-sun px-2.5 py-0.5 text-[13px] font-semibold text-ink">Owners</span>}</Link>
+        {!!nav.length && <nav className="hidden gap-1 lg:flex" aria-label="Main">
+          {nav.map(([href, text]) => <Link key={href} href={href} aria-current={here(href) ? 'page' : undefined} className={cx('rounded-lg px-3 py-2 text-[15px] font-medium transition hover:bg-mist hover:text-ink', here(href) && 'text-pine')}>{text}</Link>)}
+        </nav>}
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-          {!isAdmin && <Link href={listHref} className="btn-ghost hidden md:inline-flex">List your product</Link>}
+          {across && <Link href={across[0]} className={cx('hidden rounded-lg px-3 py-2 text-[15px] font-medium hover:bg-mist hover:text-ink', lending ? 'sm:block' : 'lg:block')}>{across[1]}</Link>}
           {user ? (
             <>
-              <Link href="/dashboard/notifications" className="relative rounded-xl p-2.5 hover:bg-mist" aria-label={`Notifications${unread?.notifications ? `, ${unread.notifications} unread` : ''}`}>
+              <Link href={`${base}/notifications`} className="relative rounded-xl p-2.5 hover:bg-mist" aria-label={`Notifications${unread?.notifications ? `, ${unread.notifications} unread` : ''}`}>
                 <Bell size={20} className="text-ink" />{!!unread?.notifications && <span className="tnum absolute top-1 right-0.5 min-w-4.5 rounded-full bg-rust px-1 text-center text-[11px] leading-4.5 font-bold text-white">{Math.min(99, unread.notifications)}</span>}
               </Link>
               <div className="relative" ref={menuRef}>
@@ -69,13 +74,13 @@ export function Header() {
                 )}
               </div>
             </>
-          ) : <Link href="/login" className={cx('btn-primary', !ready && 'invisible')}>Sign in</Link>}
+          ) : !lending && <Link href="/login" className={cx('btn-primary', !ready && 'invisible')}>Sign in</Link>}
           <button type="button" className="rounded-xl p-2.5 hover:bg-mist lg:hidden" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="mobile-nav" aria-label="Menu">{open ? <X size={22} /> : <Menu size={22} />}</button>
         </div>
       </div>
       {open && (
         <nav id="mobile-nav" className="border-t border-line bg-white px-4 py-3 lg:hidden" aria-label="Mobile">
-          {[...NAV, ...(isAdmin ? [] : [[listHref, 'List your product'] as const])].map(([href, text]) => <Link key={href} href={href} className="block rounded-lg px-3 py-3 font-medium text-ink hover:bg-mist">{text}</Link>)}
+          {[...nav, ...(across ? [across] : [])].map(([href, text]) => <Link key={href} href={href} className="block rounded-lg px-3 py-3 font-medium text-ink hover:bg-mist">{text}</Link>)}
         </nav>
       )}
     </header>

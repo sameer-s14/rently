@@ -21,7 +21,7 @@ export function Hero({ cities }: { cities: string[] }) {
           <h1 className="text-[clamp(2.6rem,6.2vw,4.75rem)] leading-[1.02] font-bold text-white">Use it this weekend. Give it back on Monday.</h1>
           <p className="mt-5 max-w-lg text-lg text-white/80">Cameras, consoles, cycles and more, rented by the day from verified people in your city.</p>
           <SearchBar cities={cities} />
-          <div className="mt-6 flex flex-wrap gap-3"><Link href="/explore" className="btn-sun">Explore products</Link><Link href="/become-owner" className="btn-ghost border-white/30 bg-transparent text-white hover:border-white/60 hover:bg-white/10">List your product</Link></div>
+          <div className="mt-6 flex flex-wrap gap-3"><Link href="/explore" className="btn-sun">Explore products</Link></div>
         </div>
         <PhotoRing className="mt-6 h-[345px] sm:h-[420px] lg:mt-0 lg:h-[520px]" />
       </div>

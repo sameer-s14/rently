@@ -312,7 +312,7 @@ export async function seedDatabase(conn: Connection, log: (m: string) => void = 
     };
     if (plan.key === 'd13') news[B.COMPLETED] = [[renter, 'DEPOSIT_RELEASED', 'Deposit settled', `Your deposit for ${x.name} was released in full (simulated).`]];
     for (const [n, [user, type, title, body]] of (news[plan.status] ?? []).entries())
-      await m.Notification.create({ _id: oid(`notification:${plan.key}:${n}`), user, type, title, body, link: type === 'DISPUTE_OPENED' && user === uid('admin.demo') ? `/admin/disputes/${oid(`dispute:${plan.key}`)}` : link, readAt: plan.status === B.COMPLETED ? new Date() : null, createdAt: new Date(Math.min(at(plan.status), now)) });
+      await m.Notification.create({ _id: oid(`notification:${plan.key}:${n}`), user, type, title, body, link: type === 'DISPUTE_OPENED' && user === uid('admin.demo') ? `/admin/disputes/${oid(`dispute:${plan.key}`)}` : user === owner ? `/owner${link}` : link, readAt: plan.status === B.COMPLETED ? new Date() : null, createdAt: new Date(Math.min(at(plan.status), now)) });
   }
   log(`${created} new bookings with payments, deposits, agreements, reports and reviews`);
 

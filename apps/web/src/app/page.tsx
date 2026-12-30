@@ -26,7 +26,7 @@ export default async function Home() {
   return (
     <>
       <Hero cities={facets?.cities ?? []} />
-      <Section title="Browse by category" link={['/categories', 'All categories']}>
+      {!!categories?.length && <Section title="Browse by category" link={['/categories', 'All categories']}>
         <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {categories?.map((c) => (
             <li key={c._id} className="group relative aspect-[5/4] overflow-hidden rounded-2xl bg-mist">
@@ -35,10 +35,10 @@ export default async function Home() {
             </li>
           ))}
         </ul>
-      </Section>
-      <Section title="Popular right now" link={['/explore?sort=popular', 'See more']}><div className="grid gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">{popular?.items.map((p: any) => <ProductCard key={p._id} p={p} />)}</div></Section>
+      </Section>}
+      {!!popular?.items.length && <Section title="Popular right now" link={['/explore?sort=popular', 'See more']}><div className="grid gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">{popular?.items.map((p: any) => <ProductCard key={p._id} p={p} />)}</div></Section>}
       <Showcase />
-      <Section title="Recently listed" link={['/explore', 'See more']}><div className="grid gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">{fresh.map((p: any) => <ProductCard key={p._id} p={p} />)}</div></Section>
+      {!!fresh.length && <Section title="Recently listed" link={['/explore', 'See more']}><div className="grid gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">{fresh.map((p: any) => <ProductCard key={p._id} p={p} />)}</div></Section>}
       <Section title="How it works" link={['/how-it-works', 'Read the full guide']}>
         <ol className="grid gap-8 border-t border-line pt-8 md:grid-cols-3">{STEPS.map(([t, d], i) => <li key={t}><Reveal delay={i * 0.08}><span className="tnum flex h-10 w-10 items-center justify-center rounded-full bg-sun font-display font-bold text-ink">{i + 1}</span><h3 className="mt-4 text-xl font-semibold">{t}</h3><p className="mt-2">{d}</p></Reveal></li>)}</ol>
       </Section>

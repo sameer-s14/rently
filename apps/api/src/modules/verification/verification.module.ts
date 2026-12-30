@@ -76,7 +76,7 @@ export class VerificationService {
     else if (user && effectiveKyc(user) !== KycStatus.VERIFIED) await this.users.updateOne({ _id: v.user }, { kycStatus: status });
     await this.audit.record(admin, dto.approve ? 'KYC_APPROVED' : 'KYC_REJECTED', 'UserVerification', id, { user: String(v.user), reason: dto.reason });
     await this.notify.send(v.user, 'KYC_REVIEWED', dto.approve ? 'You are verified' : 'Verification needs attention',
-      dto.approve ? 'Your demo identity check is approved. You can now book and list products.' : `We could not approve your details: ${dto.reason}`, '/dashboard/kyc');
+      dto.approve ? 'Your demo identity check is approved. You can now book and list products.' : `We could not approve your details: ${dto.reason}`, user?.roles.includes(Role.OWNER) ? '/owner/profile/kyc' : '/dashboard/kyc');
     return { id, status };
   }
 }

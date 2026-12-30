@@ -14,8 +14,8 @@ export default function NewListing() {
   const cache = useQueryClient();
   const toast = useToast();
   return (
-    <><PageHead title="Add a listing" text="An administrator reviews it before renters can see it." />
-      {user!.kycStatus !== 'VERIFIED' && <div className="mb-6 max-w-3xl"><Notice tone="warn" title="You can save a draft now" action={<Link href="/dashboard/kyc" className="btn-ghost btn-sm">Verify identity</Link>}>Publishing needs a completed identity check.</Notice></div>}
+    <><PageHead title="Add an item" text="An administrator reviews it before renters can see it." />
+      {user!.kycStatus !== 'VERIFIED' && <div className="mb-6 max-w-3xl"><Notice tone="warn" title="You can save a draft now" action={<Link href="/owner/profile/kyc" className="btn-ghost btn-sm">Verify identity</Link>}>Publishing needs a completed identity check.</Notice></div>}
       <ProductForm onSaved={async (saved, submit) => {
         // The draft exists by now. If sending it fails, continue on its own page so a retry cannot create a copy.
         if (submit) await post(`/products/${saved._id}/submit`).catch((e) => { toast(e.message, true); submit = false; });

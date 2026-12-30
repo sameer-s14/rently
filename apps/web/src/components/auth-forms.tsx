@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Script from 'next/script';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, post } from '@/lib/api';
-import { type Me, useAuth } from '@/lib/auth';
+import { type Me, useAuth, useSide } from '@/lib/auth';
 import { safeNext } from '@/lib/format';
 import { Button, Field, Img, Notice, useAction } from './ui';
 
@@ -21,8 +21,10 @@ const DEMO = [['renter', 'Renter', 'renter.demo@rentmarket.test', 'Renter@123'],
 function useNext() {
   const next = safeNext(useSearchParams().get('next'));
   const router = useRouter();
-  const go = useCallback((u: Me) => router.replace(next ?? home(u)), [router, next]);
-  return { next, go, suffix: next ? `?next=${encodeURIComponent(next)}` : '' };
+  const { side } = useSide();
+  // Someone without an owner account who signs in at the owner door is offered one by /owner.
+  const go = useCallback((u: Me) => router.replace(next ?? (side === 'owner' ? '/owner' : home(u))), [router, next, side]);
+  return { next, go, lending: side === 'owner', door: side === 'owner' ? '/owner' : '', suffix: next ? `?next=${encodeURIComponent(next)}` : '' };
 }
 const useMethods = () => useQuery({ queryKey: ['auth-config'], queryFn: () => api<{ demo: string[]; google: boolean }>('/auth/config'), staleTime: Infinity });
 
@@ -53,11 +55,12 @@ const Or = () => <div className="my-6 flex items-center gap-4 text-sm text-muted
 
 export function LoginForm() {
   const { signIn, user, ready } = useAuth();
-  const { next, go, suffix } = useNext();
+  const { next, go, suffix, lending, door } = useNext();
   const { run, busy, error } = useAction();
   const { data } = useMethods();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const demos = DEMO.filter(([role]) => data?.demo.includes(role) && (role === 'owner') === lending);
   const came = useRef(false);
   useEffect(() => { if (ready && user && !came.current) { came.current = true; go(user); } }, [ready, user, go]);
   const enter = (key: string, path: string, body: object) => run(key, () => signIn(path, body));
@@ -72,10 +75,11 @@ export function LoginForm() {
         <Button type="submit" className="btn-primary w-full" busy={busy === 'form'} disabled={!!busy}>Sign in</Button>
       </form>
       <Or /><GoogleButton />
-      <p className="mt-6 text-center text-[15px]">New here? <Link href={`/register${suffix}`} className="link">Create an account</Link></p>
-      {!!data?.demo.length && (
-        <section className="mt-9 rounded-2xl bg-sun-100 p-5 sm:p-6" aria-labelledby="demo"><h2 id="demo" className="text-lg font-semibold">Try it as a guest</h2><p className="mt-1 text-sm text-ink/80">No sign-up needed. These sample accounts already have bookings in progress. Other visitors share them, so do not enter anything personal.</p>
-          <ul className="mt-4 space-y-2.5">{DEMO.filter(([role]) => data.demo.includes(role)).map(([role, name, mail, pass]) => <li key={role} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl bg-white p-3"><div className="min-w-0 text-[13px]"><p className="break-all text-ink">{mail}</p><p>Password: <code className="font-mono text-ink">{pass}</code></p></div><Button className="btn-primary btn-sm" busy={busy === role} disabled={!!busy} onClick={() => enter(role, '/auth/demo', { role })}>Continue as Demo {name}</Button></li>)}</ul></section>
+      <p className="mt-6 text-center text-[15px]">New here? <Link href={`${door}/register${suffix}`} className="link">{lending ? 'Create an owner account' : 'Create an account'}</Link></p>
+      <p className="mt-2 text-center text-[15px]">{lending ? <>Looking to rent something? <Link href="/login" className="link">Renter sign in</Link></> : <>Renting out your things? <Link href="/owner/login" className="link">Owner sign in</Link></>}</p>
+      {!!demos.length && (
+        <section className="mt-9 rounded-2xl bg-sun-100 p-5 sm:p-6" aria-labelledby="demo"><h2 id="demo" className="text-lg font-semibold">Try it as a guest</h2><p className="mt-1 text-sm text-ink/80">No sign-up needed. Sample accounts come with bookings already in progress. Other visitors share them, so do not enter anything personal.</p>
+          <ul className="mt-4 space-y-2.5">{demos.map(([role, name, mail, pass]) => <li key={role} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl bg-white p-3"><div className="min-w-0 text-[13px]"><p className="break-all text-ink">{mail}</p><p>Password: <code className="font-mono text-ink">{pass}</code></p></div><Button className="btn-primary btn-sm" busy={busy === role} disabled={!!busy} onClick={() => enter(role, '/auth/demo', { role })}>Continue as Demo {name}</Button></li>)}</ul></section>
       )}
     </>
   );
@@ -83,22 +87,27 @@ export function LoginForm() {
 
 const RULE = { minLength: 8, maxLength: 72, pattern: '(?=.*[A-Za-z])(?=.*\\d).{8,}', title: 'At least 8 characters, with a letter and a number' };
 export function RegisterForm() {
-  const { signIn } = useAuth();
-  const { go, suffix } = useNext();
+  const { signIn, reload } = useAuth();
+  const { go, suffix, lending, door } = useNext();
   const { run, busy, error } = useAction();
   const [f, setF] = useState({ name: '', email: '', password: '' });
   const [made, setMade] = useState<(Me & { demoLink?: string }) | null>(null);
-  if (made) return <div className="space-y-5"><Notice tone="good" title="Your account is ready">Verify your email before you book or list. {made.demoLink ? 'This demo does not send mail, so the link is here instead.' : 'Check your inbox for the link.'}</Notice><div className="flex flex-wrap gap-3">{made.demoLink && <Link href={made.demoLink} className="btn-primary">Verify my email</Link>}<Button className="btn-ghost" onClick={() => go(made)}>Skip for now</Button></div></div>;
+  if (made) return <div className="space-y-5"><Notice tone="good" title="Your account is ready">Verify your email before you {lending ? 'list an item' : 'book'}. {made.demoLink ? 'This demo does not send mail, so the link is here instead.' : 'Check your inbox for the link.'}</Notice><div className="flex flex-wrap gap-3">{made.demoLink && <Link href={made.demoLink} className="btn-primary">Verify my email</Link>}<Button className="btn-ghost" onClick={() => go(made)}>Skip for now</Button></div></div>;
   return (
     <>
       <GoogleButton /><Or />
-      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void run('form', async () => setMade(await signIn('/auth/register', f))); }}>
+      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void run('form', async () => {
+        const u = await signIn('/auth/register', f);
+        // If this step fails the account still exists, and the owner area offers it again.
+        if (lending) await post('/users/me/become-owner').then(reload).catch(() => undefined);
+        setMade(u);
+      }); }}>
         <Field label="Full name">{(p) => <input {...p} autoComplete="name" required minLength={2} maxLength={80} className="field" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />}</Field>
         <Field label="Email">{(p) => <input {...p} type="email" autoComplete="email" required className="field" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />}</Field>
         <Field label="Password" hint="At least 8 characters, with a letter and a number">{(p) => <input {...p} type="password" autoComplete="new-password" required {...RULE} className="field" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />}</Field>
         {error && <Notice tone="bad">{error.message}</Notice>}<Button type="submit" className="btn-primary w-full" busy={!!busy}>Create account</Button>
       </form>
-      <p className="mt-6 text-center text-[15px]">Already have an account? <Link href={`/login${suffix}`} className="link">Sign in</Link></p>
+      <p className="mt-6 text-center text-[15px]">Already have an account? <Link href={`${door}/login${suffix}`} className="link">Sign in</Link></p>
     </>
   );
 }
@@ -120,10 +129,10 @@ export function ResetForm() {
 }
 export function VerifyEmail() {
   const token = useSearchParams().get('token');
-  const { ready, user, reload } = useAuth();
+  const { ready, user, isOwner, reload } = useAuth();
   const { run, busy, error } = useAction();
   const [done, setDone] = useState(false);
   // A button press, not page load, so mail scanners cannot use up the link.
-  if (done) return <Notice tone="good" title="Email verified" action={<Link href={user ? '/dashboard/kyc' : '/login'} className="btn-primary btn-sm">{user ? 'Verify identity next' : 'Sign in'}</Link>} />;
+  if (done) return <Notice tone="good" title="Email verified" action={<Link href={!user ? '/login' : isOwner ? '/owner/profile/kyc' : '/dashboard/kyc'} className="btn-primary btn-sm">{user ? 'Verify identity next' : 'Sign in'}</Link>} />;
   return <div className="space-y-4">{error && <Notice tone="bad">{error.message}</Notice>}<Button className="btn-primary" disabled={!token || !ready} busy={!!busy} onClick={() => run('v', async () => { await post('/auth/verify-email', { token }); setDone(true); if (user) await reload(); })}>Confirm my email</Button>{!token && <p>This link is incomplete. You can request a new one from your profile.</p>}</div>;
 }

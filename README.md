@@ -26,6 +26,16 @@ In `apps/api/.env`, set `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` to two diff
 
 For a production build, run `npm run build`, then `npm start`.
 
+### Two separate areas
+
+| Area | Address | Sign-in |
+|---|---|---|
+| Renting | `/` and `/dashboard` | `/login`. Browsing needs no account |
+| Owners | `/owner` | `/owner/login`, with its own sign-up at `/owner/register` |
+| Administration | `/admin` | `/login` |
+
+Each area shows only its own bookings, messages and notifications.
+
 ### Demo accounts
 
 The sign-in page has a one-click button for each.

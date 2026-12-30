@@ -2,7 +2,6 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import { useAuth } from '@/lib/auth';
 import { inr } from '@/lib/format';
 import { useUnread } from '../header';
 import { cx } from '../ui';
@@ -11,7 +10,6 @@ export type NavItem = [href: string, text: string, icon: React.ElementType, badg
 
 export function DashShell({ title, items, children }: { title: string; items: NavItem[]; children: React.ReactNode }) {
   const path = usePathname();
-  const { isOwner, isAdmin } = useAuth();
   const unread = useUnread();
   const nav = useRef<HTMLElement>(null);
   useEffect(() => { const on = nav.current?.querySelector<HTMLElement>('[aria-current]'); if (on && nav.current) nav.current.scrollLeft = on.offsetLeft - 16; }, [path]);
@@ -21,7 +19,6 @@ export function DashShell({ title, items, children }: { title: string; items: Na
       <div className="min-w-0">
         <div className="lg:sticky lg:top-24">
           <p className="mb-3 font-display text-lg font-semibold text-ink">{title}</p>
-          {isOwner && !isAdmin && <div className="mb-4 flex rounded-xl bg-mist p-1 text-sm font-semibold">{[['/dashboard', 'Renting'], ['/owner', 'Lending']].map(([h, t]) => <Link key={h} href={h} aria-current={path.startsWith(h) ? 'true' : undefined} className={cx('flex-1 rounded-lg py-2 text-center', path.startsWith(h) ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink')}>{t}</Link>)}</div>}
           <nav ref={nav} aria-label={title} className="-mx-4 mb-7 flex gap-1 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:px-0">
             {items.map(([href, text, Icon, badge]) => { const n = badge ? unread?.[badge] : 0; return <Link key={href} href={href} aria-current={on(href) ? 'page' : undefined} className={cx('flex min-h-10 shrink-0 items-center gap-2.5 rounded-lg px-3 text-[15px] font-medium transition', on(href) ? 'bg-pine-50 text-pine' : 'hover:bg-mist hover:text-ink')}><Icon size={17} aria-hidden />{text}{!!n && <span className="tnum ml-auto rounded-full bg-rust px-1.5 text-xs font-bold text-white">{n}</span>}</Link>; })}
           </nav>

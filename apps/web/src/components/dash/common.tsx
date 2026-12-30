@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { api, post, type Uploaded } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useSide } from '@/lib/auth';
 import { ago, cx, fmtDate, fmtRange, inr, label, safeNext } from '@/lib/format';
 import { Chat } from '../booking/chat';
 import { EvidenceGrid } from '../booking/reports';
@@ -13,7 +13,11 @@ import { Avatar, Badge, Button, Empty, ErrorNotice, Field, Notice, Pager, Rating
 import { type Column, PagedTable, Tabs, usePaged } from './list';
 import { PageHead } from './shell';
 
-export const bookingCell: Column = { head: 'Booking', wide: true, cell: (r) => <Link href={`/bookings/${r.booking?._id}`} className="link">{r.booking?.product?.name ?? r.booking?.reference}</Link> };
+function BookingLink({ booking }: { booking: any }) {
+  const { bookings } = useSide();
+  return <Link href={`${bookings}/${booking?._id}`} className="link">{booking?.product?.name ?? booking?.reference}</Link>;
+}
+export const bookingCell: Column = { head: 'Booking', wide: true, cell: (r) => <BookingLink booking={r.booking} /> };
 
 export function PaymentsSection() {
   const [tab, setTab] = useState('p');
@@ -34,12 +38,16 @@ export function EvidenceSection({ path = '/evidence/mine', title = 'Evidence' }:
 export function ReviewsSection() {
   const [tab, setTab] = useState('received');
   const { data, error } = useQuery({ queryKey: ['reviews', 'mine'], queryFn: () => api('/reviews/mine') });
-  const rows = data?.[tab];
-  return <><PageHead title="Reviews" /><Tabs tabs={[{ text: 'About you', query: 'received' }, { text: 'Written by you', query: 'written' }]} value={tab} onChange={setTab} />{error ? <ErrorNotice error={error} /> : !rows ? <Skeleton /> : !rows.length ? <Empty title="No reviews yet">You can review someone after a booking is completed.</Empty> : <ul className="divide-y divide-line border-y border-line">{rows.map((r: any) => <li key={r._id} className="py-5"><div className="flex flex-wrap items-center justify-between gap-3"><p><span className="font-semibold text-ink">{tab === 'received' ? r.author?.name : r.subject?.name}</span>, <Link className="link" href={`/bookings/${r.booking}`}>{r.product?.name}</Link></p><Rating value={r.overall} count={1} className="[&>span:last-child]:hidden" /></div><p className="mt-2">{r.comment}</p><p className="mt-1.5 text-[13px] text-muted">{fmtDate(r.createdAt)}</p></li>)}</ul>}</>;
+  const { side, bookings } = useSide();
+  // An account can both rent and lend. Show only what belongs to this side.
+  const about = (side === 'owner') === (tab === 'received') ? 'OWNER' : 'RENTER';
+  const rows = data?.[tab].filter((r: any) => r.subjectRole === about);
+  return <><PageHead title="Reviews" /><Tabs tabs={[{ text: 'About you', query: 'received' }, { text: 'Written by you', query: 'written' }]} value={tab} onChange={setTab} />{error ? <ErrorNotice error={error} /> : !rows ? <Skeleton /> : !rows.length ? <Empty title="No reviews yet">You can review someone after a booking is completed.</Empty> : <ul className="divide-y divide-line border-y border-line">{rows.map((r: any) => <li key={r._id} className="py-5"><div className="flex flex-wrap items-center justify-between gap-3"><p><span className="font-semibold text-ink">{tab === 'received' ? r.author?.name : r.subject?.name}</span>, <Link className="link" href={`${bookings}/${r.booking}`}>{r.product?.name}</Link></p><Rating value={r.overall} count={1} className="[&>span:last-child]:hidden" /></div><p className="mt-2">{r.comment}</p><p className="mt-1.5 text-[13px] text-muted">{fmtDate(r.createdAt)}</p></li>)}</ul>}</>;
 }
 
 export function MessagesSection() {
-  const { data, error } = useQuery({ queryKey: ['conversations'], queryFn: () => api<any[]>('/messages'), refetchInterval: 15_000 });
+  const { side, bookings } = useSide();
+  const { data, error } = useQuery({ queryKey: ['conversations', side], queryFn: () => api<any[]>(`/messages?as=${side}`), refetchInterval: 15_000 });
   const [picked, setPicked] = useState<string | null>(null);
   const active = data?.find((c) => c.booking._id === picked);
   const panel = useRef<HTMLDivElement>(null);
@@ -49,21 +57,23 @@ export function MessagesSection() {
     <><PageHead title="Messages" />{error ? <ErrorNotice error={error} /> : !data ? <Skeleton /> : !data.length ? <Empty title="No conversations yet">Messages open up once a booking is requested.</Empty> : (
       <div ref={panel} className={cx('card grid -scroll-mt-5 grid-cols-1 grid-rows-[minmax(0,1fr)] overflow-hidden md:h-[clamp(420px,calc(100dvh-13rem),760px)] md:grid-cols-[290px_minmax(0,1fr)]', active && 'max-md:h-[calc(100dvh-6rem)] max-md:min-h-80')}>
         <ul className={cx('min-w-0 divide-y divide-line border-line md:overflow-y-auto md:border-r', active && 'max-md:hidden')}>{data.map((c) => <li key={c.booking._id}><button type="button" onClick={() => setPicked(c.booking._id)} aria-pressed={picked === c.booking._id} className={cx('flex w-full gap-3 p-4 text-left', picked === c.booking._id ? 'bg-pine-50' : 'hover:bg-mist')}><Avatar name={c.with.name} src={c.with.avatarUrl} /><span className="min-w-0 flex-1"><span className="flex justify-between gap-2"><span className="truncate font-semibold text-ink">{c.with.name}</span><span className="shrink-0 text-xs text-muted">{ago(c.at)}</span></span><span className="block truncate text-[13px] text-muted">{c.booking.product?.name}</span><span className={cx('block truncate text-sm', c.unread && 'font-semibold text-ink')}>{c.last}</span></span>{!!c.unread && <span className="tnum h-5 self-center rounded-full bg-rust px-1.5 text-xs leading-5 font-bold text-white"><span className="sr-only">Unread: </span>{c.unread}</span>}</button></li>)}</ul>
-        <div className={cx('flex min-h-0 min-w-0 flex-col p-5', !active && 'max-md:hidden')}>{active ? <><div className="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line pb-4"><div><button type="button" className="link mb-1 text-sm md:hidden" onClick={() => setPicked(null)}>All messages</button><p className="font-semibold text-ink">{active.with.name}</p><Link href={`/bookings/${active.booking._id}`} className="link text-sm">{active.booking.product?.name}</Link></div><Badge status={active.booking.status} /></div><Chat key={active.booking._id} booking={active.booking._id} fill /></> : <p className="flex h-full min-h-64 items-center justify-center text-muted">Choose a conversation</p>}</div>
+        <div className={cx('flex min-h-0 min-w-0 flex-col p-5', !active && 'max-md:hidden')}>{active ? <><div className="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line pb-4"><div><button type="button" className="link mb-1 text-sm md:hidden" onClick={() => setPicked(null)}>All messages</button><p className="font-semibold text-ink">{active.with.name}</p><Link href={`${bookings}/${active.booking._id}`} className="link text-sm">{active.booking.product?.name}</Link></div><Badge status={active.booking.status} /></div><Chat key={active.booking._id} booking={active.booking._id} fill /></> : <p className="flex h-full min-h-64 items-center justify-center text-muted">Choose a conversation</p>}</div>
       </div>)}</>
   );
 }
 export function NotificationsSection() {
-  const list = usePaged('/notifications');
+  const { side } = useSide();
+  const list = usePaged(`/notifications?as=${side}`);
   const cache = useQueryClient();
   const router = useRouter();
   const { run, busy } = useAction();
   const open = async (n: any) => { if (!n.readAt) { await post(`/notifications/${n._id}/read`).catch(() => undefined); void cache.invalidateQueries({ queryKey: ['unread'] }); void list.refetch(); } if (n.link) router.push(n.link); };
   const any = list.data?.items.some((n: any) => !n.readAt);
-  return <><PageHead title="Notifications" action={any && <Button className="btn-ghost btn-sm" busy={!!busy} onClick={() => run('all', async () => { await post('/notifications/read-all'); await cache.invalidateQueries(); })}>Mark all as read</Button>} />{list.error ? <ErrorNotice error={list.error} /> : !list.data ? <Skeleton /> : !list.data.items.length ? <Empty title="You are all caught up" /> : <><ul className="divide-y divide-line border-y border-line">{list.data.items.map((n: any) => <li key={n._id}><button type="button" onClick={() => open(n)} className="flex w-full items-start gap-4 px-2 py-4 text-left hover:bg-mist"><span className={cx('mt-2 h-2 w-2 shrink-0 rounded-full', n.readAt ? 'bg-transparent' : 'bg-rust')} aria-hidden /><span className="flex-1"><span className={cx('block text-ink', !n.readAt && 'font-semibold')}>{!n.readAt && <span className="sr-only">Unread: </span>}{n.title}</span><span className="block text-sm">{n.body}</span></span><span className="shrink-0 text-[13px] text-muted">{ago(n.createdAt)}</span></button></li>)}</ul><Pager page={list.data.page} pages={list.data.pages} onPage={list.setPage} /></>}</>;
+  return <><PageHead title="Notifications" action={any && <Button className="btn-ghost btn-sm" busy={!!busy} onClick={() => run('all', async () => { await post(`/notifications/read-all?as=${side}`); await cache.invalidateQueries(); })}>Mark all as read</Button>} />{list.error ? <ErrorNotice error={list.error} /> : !list.data ? <Skeleton /> : !list.data.items.length ? <Empty title="You are all caught up" /> : <><ul className="divide-y divide-line border-y border-line">{list.data.items.map((n: any) => <li key={n._id}><button type="button" onClick={() => open(n)} className="flex w-full items-start gap-4 px-2 py-4 text-left hover:bg-mist"><span className={cx('mt-2 h-2 w-2 shrink-0 rounded-full', n.readAt ? 'bg-transparent' : 'bg-rust')} aria-hidden /><span className="flex-1"><span className={cx('block text-ink', !n.readAt && 'font-semibold')}>{!n.readAt && <span className="sr-only">Unread: </span>}{n.title}</span><span className="block text-sm">{n.body}</span></span><span className="shrink-0 text-[13px] text-muted">{ago(n.createdAt)}</span></button></li>)}</ul><Pager page={list.data.page} pages={list.data.pages} onPage={list.setPage} /></>}</>;
 }
 
 export function KycSection() {
+  const { base } = useSide();
   const { user, reload } = useAuth();
   const params = useSearchParams();
   const next = safeNext(params.get('next'));
@@ -83,13 +93,13 @@ export function KycSection() {
   const form = !pending && (!verified || (upgrade && !enhanced));
   const submit = (e: React.FormEvent) => { e.preventDefault(); void run('kyc', async () => { await post('/verification', { ...f, level: upgrade ? 'ENHANCED' : 'STANDARD', document: doc[0]?.id, selfie: selfie[0]?.id, ...(proof[0] && { addressProof: proof[0].id }) }); setDoc([]); setSelfie([]); setProof([]); await Promise.all([refetch(), reload()]); }, 'Sent for review'); };
   return (
-    <><PageHead title="Identity check" text="Do this once, and it covers all your bookings and listings for a year." />
+    <><PageHead title="Identity check" text="Do this once, and it lasts for a year." />
       <div className="max-w-2xl space-y-6">
         <Notice tone="warn" title="Demo verification">This is not a real identity check. Upload any sample picture, never a real identity document.</Notice>
         {verified && <Notice tone="good" title={enhanced ? 'You are verified for all items' : 'You are verified'} action={next ? <Link href={next} className="btn-primary btn-sm">Continue booking</Link> : !enhanced && !upgrade && !pending && <Button className="btn-ghost btn-sm" onClick={() => setUpgrade(true)}>Get enhanced</Button>}>Valid until {fmtDate(data.expiresAt)}.{!enhanced && ' Some high-value items also ask for a proof of address.'}</Notice>}
         {pending && <Notice tone="info" title="In review">An administrator is checking your details. In this demo, sign in as the demo admin to approve them.</Notice>}
         {data.status === 'REJECTED' && last?.rejectionReason && !pending && <Notice tone="bad" title="Please try again">{last.rejectionReason}</Notice>}
-        {!user?.emailVerified && <Notice tone="warn" title="Verify your email first" action={<Link href="/dashboard/profile" className="btn-ghost btn-sm">Go to profile</Link>} />}
+        {!user?.emailVerified && <Notice tone="warn" title="Verify your email first" action={<Link href={`${base}/profile`} className="btn-ghost btn-sm">Go to profile</Link>} />}
         {form && <form onSubmit={submit} className="card space-y-5 p-6">
           <h2 className="text-lg font-semibold">{upgrade ? 'Enhanced verification' : 'Your details'}</h2>
           <Field label="Full name">{(p) => <input {...p} required minLength={2} maxLength={80} className="field" value={f.fullName} onChange={(e) => setF({ ...f, fullName: e.target.value })} />}</Field>

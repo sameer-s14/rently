@@ -52,7 +52,7 @@ export function BookingRow({ b, as }: { b: any; as: 'renter' | 'owner' }) {
   return (
     <li className="relative flex flex-wrap items-center gap-x-5 gap-y-3 py-4 transition hover:bg-mist/60 sm:px-3">
       <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl"><Img src={b.product?.images?.[0]?.url} alt="" sizes="80px" width={160} /></div>
-      <div className="min-w-0 flex-1 basis-48"><h3 className="truncate text-base font-semibold tracking-normal"><Link href={`/bookings/${b._id}`} className="after:absolute after:inset-0">{b.product?.name}</Link></h3><p className="tnum text-sm">{fmtRange(b.startDate, b.endDate)}</p><p className="text-sm text-muted">{as === 'renter' ? 'From' : 'To'} {other?.name}</p></div>
+      <div className="min-w-0 flex-1 basis-48"><h3 className="truncate text-base font-semibold tracking-normal"><Link href={`${as === 'owner' ? '/owner' : ''}/bookings/${b._id}`} className="after:absolute after:inset-0">{b.product?.name}</Link></h3><p className="tnum text-sm">{fmtRange(b.startDate, b.endDate)}</p><p className="text-sm text-muted">{as === 'renter' ? 'From' : 'To'} {other?.name}</p></div>
       <div className="flex items-center gap-3 sm:w-52 sm:flex-col sm:items-end sm:gap-1.5"><Badge status={b.status} />{todo ? <span className="text-sm font-semibold text-pine">{todo}</span> : <span className="tnum text-sm">{inr(b.charges.total)}</span>}</div>
     </li>
   );
