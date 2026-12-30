@@ -48,6 +48,7 @@ The other seeded people use `Demo@1234`. Demo sign-in is always off when `NODE_E
 | `npm run typecheck` | TypeScript checks |
 | `npm run seed` | Adds the sample data. Safe to run again |
 | `npm run seed:reset` | **Deletes everything** in the Rently collections, then seeds again |
+| `npm run seed:live` | Fills an empty online database with the sample data. See **Put it online** |
 
 ## Try the whole journey
 
@@ -79,12 +80,24 @@ Everything works without these. Each has a local stand-in until you add it.
 2. **API:** deploy it to a host that keeps a server running, such as Render or Railway, from the repository root. Build with `npm install --include=dev && npm run build -w @rently/api` and start with `npm start -w @rently/api`. Set the values in `apps/api/.env.example`, with `NODE_ENV=production`, `FRONTEND_URL` as the website address and `TRUST_PROXY_HOPS=2`. Leave `PORT` to the host. Set the Cloudinary keys, because files on the host's disk can be lost on restart.
 3. **Website:** import the repository into Vercel. Set **Root Directory** to `apps/web`, **Framework Preset** to Next.js, and `NEXT_PUBLIC_API_URL` to the API address. Redeploy whenever that address changes.
 
+### Fill the live database
+
+The normal seed uses public passwords, so use this one instead. Choose a private password of at least 12 characters, with a letter and a number. In PowerShell:
+
+```powershell
+$env:LIVE_MONGODB_URI = "your Atlas connection string, with /rently before the ?"
+$env:LIVE_DEMO_PASSWORD = "your private password"
+npm run seed:live
+```
+
+The admin, owner and renter demo accounts all use that password. The other sample people cannot sign in, so nobody answers requests sent to them. It never deletes anything, and it stops if sample accounts are already there.
+
 The browser only talks to the website, which passes `/api` requests on to the API. This keeps the sign-in cookie working across two domains.
 
 ## How it is built
 
 ```
-apps/web         Next.js, Tailwind, React Three Fiber, Framer Motion
+apps/web         Next.js, Tailwind, Framer Motion
 apps/api         NestJS and Mongoose, one module for each area
 packages/shared  Statuses, dates and pricing, used by both
 ```

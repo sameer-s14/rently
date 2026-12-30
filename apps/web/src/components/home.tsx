@@ -1,26 +1,16 @@
 'use client';
 import { motion } from 'framer-motion';
-import { MousePointer2, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { addDays, today } from '@rently/shared';
 import { inr } from '@/lib/format';
-import type { ModelName } from './three/models';
-import { SceneFrame } from './three/scene-frame';
+import { PhotoRing } from './photo-ring';
 import { cx, Img } from './ui';
-
-const heroScene = () => import('./three/hero-scene');
-const showcaseScene = () => import('./three/showcase-scene');
 
 export const Reveal = ({ children, className, delay = 0 }: { children: React.ReactNode; className?: string; delay?: number }) => (
   <motion.div className={className} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-60px' }} transition={{ duration: 0.5, delay, ease: [0.2, 0.7, 0.2, 1] }}>{children}</motion.div>
-);
-
-const Collage = () => (
-  <div className="absolute inset-4 grid grid-cols-2 grid-rows-2 gap-3">
-    {['sony-a7', 'ps5', 'gravel-bike', 'headphones'].map((k) => <div key={k} className="relative overflow-hidden rounded-2xl bg-pine-700"><Img src={`/products/${k}.jpg`} alt="" sizes="25vw" /></div>)}
-  </div>
 );
 
 export function Hero({ cities }: { cities: string[] }) {
@@ -33,7 +23,7 @@ export function Hero({ cities }: { cities: string[] }) {
           <SearchBar cities={cities} />
           <div className="mt-6 flex flex-wrap gap-3"><Link href="/explore" className="btn-sun">Explore products</Link><Link href="/become-owner" className="btn-ghost border-white/30 bg-transparent text-white hover:border-white/60 hover:bg-white/10">List your product</Link></div>
         </div>
-        <SceneFrame load={heroScene} fallback={<Collage />} className="mt-8 h-[340px] sm:h-[440px] lg:mt-0 lg:h-[580px]" />
+        <PhotoRing className="mt-6 h-[345px] sm:h-[420px] lg:mt-0 lg:h-[520px]" />
       </div>
     </section>
   );
@@ -65,31 +55,29 @@ function SearchBar({ cities }: { cities: string[] }) {
   );
 }
 
-const PICKS: { model: ModelName; name: string; text: string; href: string; link: string }[] = [
-  { model: 'camera', name: 'Camera', text: 'For the wedding, the trip or the first paid shoot. Bodies, lenses and drones, with batteries and cards included.', href: '/explore?category=cameras', link: 'See cameras' },
-  { model: 'laptop', name: 'Laptop', text: 'For the week yours is being repaired, or a month of heavy editing. Wiped and reset between rentals.', href: '/explore?category=laptops', link: 'See laptops' },
-  { model: 'bicycle', name: 'Bicycle', text: 'For one long ride or a season of short ones. Owners set the saddle height before you arrive.', href: '/explore?category=sports', link: 'See sports gear' },
-  { model: 'controller', name: 'Console', text: 'For birthdays, rainy weekends and finding out if you would really use one. Controllers come with it.', href: '/explore?q=console', link: 'See consoles' },
-  { model: 'headphones', name: 'Headphones', text: 'For the long flight, or a week of testing before you spend on a pair.', href: '/explore?q=headphones', link: 'See headphones' },
+const PICKS: { name: string; photos: [string, string, string]; text: string; href: string; link: string }[] = [
+  { name: 'Cameras', photos: ['sony-a7', 'nikon-d750', 'lens'], text: 'For the wedding, the trip or the first paid shoot. Bodies, lenses and drones.', href: '/explore?category=cameras', link: 'See cameras' },
+  { name: 'Laptops', photos: ['macbook', 'laptop-slim', 'gaming-laptop'], text: 'For the week yours is being repaired, or a month of heavy editing.', href: '/explore?category=laptops', link: 'See laptops' },
+  { name: 'Cycles', photos: ['city-bike', 'gravel-bike', 'road-bike-black'], text: 'For one long ride or a season of short ones.', href: '/explore?category=sports', link: 'See sports gear' },
+  { name: 'Consoles', photos: ['ps5', 'xbox', 'ps4'], text: 'For birthdays, rainy weekends and finding out if you would really use one.', href: '/explore?category=electronics', link: 'See electronics' },
+  { name: 'Audio', photos: ['headphones', 'wood-headphones', 'speaker'], text: 'For the long flight, the house party, or a week of testing before you buy.', href: '/explore?category=electronics', link: 'See electronics' },
 ];
 export function Showcase() {
   const [i, setI] = useState(0);
   const pick = PICKS[i];
   return (
     <section className="wrap mt-24">
-      <div className="grid overflow-hidden rounded-3xl bg-sun-100 lg:grid-cols-2">
+      <div className="grid overflow-hidden rounded-3xl bg-sun-100 lg:grid-cols-[1fr_1.25fr]">
         <div className="order-2 p-7 sm:p-12 lg:order-1">
           <h2 className="text-3xl font-bold sm:text-4xl">Have a good look around</h2>
-          <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Choose an item">
-            {PICKS.map((p, n) => <button key={p.model} type="button" aria-pressed={n === i} onClick={() => setI(n)} className={cx('min-h-10 rounded-full px-4 text-sm font-semibold transition', n === i ? 'bg-ink text-white' : 'bg-white text-ink hover:bg-white/70')}>{p.name}</button>)}
+          <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Choose a kind of item">
+            {PICKS.map((p, n) => <button key={p.name} type="button" aria-pressed={n === i} onClick={() => setI(n)} className={cx('min-h-10 rounded-full px-4 text-sm font-semibold transition', n === i ? 'bg-ink text-white' : 'bg-white text-ink hover:bg-white/70')}>{p.name}</button>)}
           </div>
-          <motion.div key={pick.model} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="mt-7 min-h-32"><p className="max-w-md text-lg text-ink">{pick.text}</p><Link href={pick.href} className="link mt-4 inline-block py-1">{pick.link}</Link></motion.div>
+          <motion.div key={pick.name} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="mt-7 min-h-28"><p className="max-w-md text-lg text-ink">{pick.text}</p><Link href={pick.href} className="link mt-4 inline-block py-1">{pick.link}</Link></motion.div>
         </div>
-        <div className="relative order-1 lg:order-2">
-          <SceneFrame load={showcaseScene} model={pick.model} className="h-72 cursor-grab active:cursor-grabbing sm:h-96 lg:h-full lg:min-h-[420px] [&_canvas]:!touch-pan-y"
-            fallback={<Img src={{ camera: '/products/sony-a7.jpg', laptop: '/products/macbook.jpg', bicycle: '/products/city-bike.jpg', controller: '/products/ps5.jpg', headphones: '/products/headphones.jpg' }[pick.model]} alt="" />} />
-          <p className="pointer-events-none absolute right-4 bottom-4 hidden items-center gap-1.5 text-[13px] text-ink/70 sm:flex"><MousePointer2 size={14} aria-hidden />Drag to turn</p>
-        </div>
+        <motion.div key={pick.name} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.45 }} className="order-1 grid h-72 grid-cols-[1.7fr_1fr] grid-rows-2 gap-1.5 sm:h-96 lg:order-2 lg:h-[440px]">
+          {pick.photos.map((k, n) => <div key={k} className={cx('relative overflow-hidden', n === 0 && 'row-span-2')}><Img src={`/products/${k}.jpg`} alt="" sizes={n ? '(max-width: 1024px) 38vw, 25vw' : '(max-width: 1024px) 62vw, 40vw'} /></div>)}
+        </motion.div>
       </div>
     </section>
   );

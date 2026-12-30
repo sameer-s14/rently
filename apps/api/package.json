@@ -8,6 +8,7 @@
     "start": "node dist/main.js",
     "seed": "nest build && node dist/seed/run.js",
     "seed:reset": "nest build && node dist/seed/run.js --reset",
+    "seed:live": "nest build && node dist/seed/run-live.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js"
   },

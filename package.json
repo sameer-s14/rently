@@ -11,6 +11,7 @@
     "start": "concurrently -n api,web -c green,yellow \"npm run start -w @rently/api\" \"npm run start -w @rently/web\"",
     "seed": "npm run seed -w @rently/api",
     "seed:reset": "npm run seed:reset -w @rently/api",
+    "seed:live": "npm run seed:live -w @rently/api",
     "typecheck": "concurrently -n api,web \"npm run typecheck -w @rently/api\" \"npm run typecheck -w @rently/web\"",
     "test": "concurrently -n api,web \"npm test -w @rently/api\" \"npm test -w @rently/web\""
   },
