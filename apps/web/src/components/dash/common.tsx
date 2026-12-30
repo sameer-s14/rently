@@ -2,7 +2,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, post, type Uploaded } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { ago, cx, fmtDate, fmtRange, inr, label, safeNext } from '@/lib/format';
@@ -42,11 +42,14 @@ export function MessagesSection() {
   const { data, error } = useQuery({ queryKey: ['conversations'], queryFn: () => api<any[]>('/messages'), refetchInterval: 15_000 });
   const [picked, setPicked] = useState<string | null>(null);
   const active = data?.find((c) => c.booking._id === picked);
+  const panel = useRef<HTMLDivElement>(null);
+  // On a phone the conversation replaces the list, so bring all of it into view, input included.
+  useEffect(() => { if (picked && window.matchMedia('(max-width: 767px)').matches) panel.current?.scrollIntoView({ block: 'start' }); }, [picked]);
   return (
     <><PageHead title="Messages" />{error ? <ErrorNotice error={error} /> : !data ? <Skeleton /> : !data.length ? <Empty title="No conversations yet">Messages open up once a booking is requested.</Empty> : (
-      <div className="card grid grid-cols-1 overflow-hidden md:grid-cols-[290px_minmax(0,1fr)]">
-        <ul className={cx('min-w-0 divide-y divide-line border-line md:max-h-[640px] md:overflow-y-auto md:border-r', active && 'max-md:hidden')}>{data.map((c) => <li key={c.booking._id}><button type="button" onClick={() => setPicked(c.booking._id)} aria-pressed={picked === c.booking._id} className={cx('flex w-full gap-3 p-4 text-left', picked === c.booking._id ? 'bg-pine-50' : 'hover:bg-mist')}><Avatar name={c.with.name} src={c.with.avatarUrl} /><span className="min-w-0 flex-1"><span className="flex justify-between gap-2"><span className="truncate font-semibold text-ink">{c.with.name}</span><span className="shrink-0 text-xs text-muted">{ago(c.at)}</span></span><span className="block truncate text-[13px] text-muted">{c.booking.product?.name}</span><span className={cx('block truncate text-sm', c.unread && 'font-semibold text-ink')}>{c.last}</span></span>{!!c.unread && <span className="tnum h-5 self-center rounded-full bg-rust px-1.5 text-xs leading-5 font-bold text-white"><span className="sr-only">Unread: </span>{c.unread}</span>}</button></li>)}</ul>
-        <div className={cx('min-w-0 p-5', !active && 'max-md:hidden')}>{active ? <><div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4"><div><button type="button" className="link mb-1 text-sm md:hidden" onClick={() => setPicked(null)}>All messages</button><p className="font-semibold text-ink">{active.with.name}</p><Link href={`/bookings/${active.booking._id}`} className="link text-sm">{active.booking.product?.name}</Link></div><Badge status={active.booking.status} /></div><Chat key={active.booking._id} booking={active.booking._id} /></> : <p className="flex h-full min-h-64 items-center justify-center text-muted">Choose a conversation</p>}</div>
+      <div ref={panel} className={cx('card grid -scroll-mt-5 grid-cols-1 grid-rows-[minmax(0,1fr)] overflow-hidden md:h-[clamp(420px,calc(100dvh-13rem),760px)] md:grid-cols-[290px_minmax(0,1fr)]', active && 'max-md:h-[calc(100dvh-6rem)] max-md:min-h-80')}>
+        <ul className={cx('min-w-0 divide-y divide-line border-line md:overflow-y-auto md:border-r', active && 'max-md:hidden')}>{data.map((c) => <li key={c.booking._id}><button type="button" onClick={() => setPicked(c.booking._id)} aria-pressed={picked === c.booking._id} className={cx('flex w-full gap-3 p-4 text-left', picked === c.booking._id ? 'bg-pine-50' : 'hover:bg-mist')}><Avatar name={c.with.name} src={c.with.avatarUrl} /><span className="min-w-0 flex-1"><span className="flex justify-between gap-2"><span className="truncate font-semibold text-ink">{c.with.name}</span><span className="shrink-0 text-xs text-muted">{ago(c.at)}</span></span><span className="block truncate text-[13px] text-muted">{c.booking.product?.name}</span><span className={cx('block truncate text-sm', c.unread && 'font-semibold text-ink')}>{c.last}</span></span>{!!c.unread && <span className="tnum h-5 self-center rounded-full bg-rust px-1.5 text-xs leading-5 font-bold text-white"><span className="sr-only">Unread: </span>{c.unread}</span>}</button></li>)}</ul>
+        <div className={cx('flex min-h-0 min-w-0 flex-col p-5', !active && 'max-md:hidden')}>{active ? <><div className="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line pb-4"><div><button type="button" className="link mb-1 text-sm md:hidden" onClick={() => setPicked(null)}>All messages</button><p className="font-semibold text-ink">{active.with.name}</p><Link href={`/bookings/${active.booking._id}`} className="link text-sm">{active.booking.product?.name}</Link></div><Badge status={active.booking.status} /></div><Chat key={active.booking._id} booking={active.booking._id} fill /></> : <p className="flex h-full min-h-64 items-center justify-center text-muted">Choose a conversation</p>}</div>
       </div>)}</>
   );
 }
