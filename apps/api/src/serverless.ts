@@ -37,6 +37,17 @@ async function bootstrap() {
   SwaggerModule.setup('api/docs', app, document);
 
   await app.init();
+console.log('[NEST ROUTES]', app
+  .getHttpAdapter()
+  .getInstance()
+  .router?.stack
+  ?.filter((layer: any) => layer.route)
+  .map((layer: any) => ({
+    path: layer.route.path,
+    methods: layer.route.methods,
+  })),
+);
+
 
 console.log(
   '[REGISTERED ROUTES]',
